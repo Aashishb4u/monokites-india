@@ -47,20 +47,28 @@ export async function saveProductAction(_: FormState, fd: FormData): Promise<For
   if (!(advance >= 0 && advance <= price)) return { error: "Advance must be between 0 and the price." };
   if (isNew ? hasProduct(slug) : !hasProduct(slug)) return { error: isNew ? "That slug already exists." : "Product not found." };
 
-  const kept = fd.getAll("images").map(String).filter((i) => OWN_IMAGE.test(i) || PUBLIC_IMAGE.test(i));
-  const images = [...new Set(kept)];
-  for (const f of fd.getAll("files")) {
-    if (!(f instanceof File) || f.size === 0) continue;
-    const ext = EXT[f.type];
-    if (!ext) return { error: "Images must be JPG, PNG or WebP." };
+  // `order` lists the final images in display order: an existing path, or "new" for the next uploaded file.
+  const order = fd.getAll("order").map(String).filter((o) => o === "new" || OWN_IMAGE.test(o) || PUBLIC_IMAGE.test(o));
+  if (order.length > MAX_IMAGES) return { error: `At most ${MAX_IMAGES} images per product.` };
+  const files = fd.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
+  if (files.length < order.filter((o) => o === "new").length) return { error: "An image file is missing. Choose it again." };
+  for (const f of files) {
+    if (!EXT[f.type]) return { error: "Images must be JPG, PNG or WebP." };
     if (f.size > MAX_BYTES) return { error: "Each image must be under 5 MB." };
-    if (images.length >= MAX_IMAGES) return { error: `At most ${MAX_IMAGES} images per product.` };
-    const file = `${randomUUID()}.${ext}`;
+  }
+  const images: string[] = [];
+  let next = 0;
+  for (const o of order) {
+    if (o !== "new") {
+      if (!images.includes(o)) images.push(o);
+      continue;
+    }
+    const f = files[next++];
+    const file = `${randomUUID()}.${EXT[f.type]}`;
     await fs.mkdir(UPLOAD_DIR, { recursive: true });
     await fs.writeFile(path.join(UPLOAD_DIR, file), Buffer.from(await f.arrayBuffer()));
     images.push(`/uploads/${file}`);
   }
-  if (images.length > MAX_IMAGES) return { error: `At most ${MAX_IMAGES} images per product.` };
 
   saveProduct({ slug, name, price, advance, category: text(fd.get("category"), 40), description: text(fd.get("description"), 2000), images, active: fd.get("active") === "on" }, isNew);
   revalidatePath("/", "layout");

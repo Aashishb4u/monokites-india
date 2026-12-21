@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import Image from "next/image";
+import { ImagePlus } from "lucide-react";
 import { saveProductAction, deleteProductAction, type FormState } from "./actions";
 import type { Product } from "@/config/products";
 
@@ -11,17 +12,56 @@ const label = "block text-sm font-semibold text-ink";
 export function ProductForm({ product, categories }: { product?: Product; categories: string[] }) {
   const isNew = !product;
   const [state, action, pending] = useActionState<FormState, FormData>(saveProductAction, {});
-  const [images, setImages] = useState<string[]>(product?.images ?? []);
+  // Each slot is a saved image (src) or a newly chosen file that uploads on Save.
+  type Slot = { src: string; file?: File };
+  const fromProduct = () => (product?.images ?? []).map((src) => ({ src }));
+  const [slots, setSlots] = useState<Slot[]>(fromProduct);
+  // After a save the product comes back with its final image paths: show those instead of the picked files.
+  const savedKey = (product?.images ?? []).join("|");
+  const [seen, setSeen] = useState(savedKey);
+  if (seen !== savedKey) {
+    setSeen(savedKey);
+    setSlots(fromProduct());
+  }
+  const picker = useRef<HTMLInputElement>(null);
+  const replacing = useRef<number | null>(null);
+  const MAX = 4;
+
+  const onPick = (files: FileList | null) => {
+    const chosen = Array.from(files ?? []);
+    const at = replacing.current;
+    replacing.current = null;
+    if (picker.current) picker.current.value = "";
+    if (!chosen.length) return;
+    setSlots((cur) => {
+      const slot = (f: File): Slot => ({ src: URL.createObjectURL(f), file: f });
+      if (at !== null) return cur.map((x, i) => (i === at ? slot(chosen[0]) : x));
+      return [...cur, ...chosen.map(slot)].slice(0, MAX);
+    });
+  };
+  const choose = (at: number | null) => {
+    replacing.current = at;
+    picker.current?.click();
+  };
   const move = (i: number, d: number) =>
-    setImages((a) => {
+    setSlots((a) => {
       const b = [...a];
       [b[i], b[i + d]] = [b[i + d], b[i]];
       return b;
     });
+  // New files travel in the same order as their "new" markers in `order`.
+  const submit = (fd: FormData) => {
+    fd.delete("files");
+    slots.forEach((s) => {
+      fd.append("order", s.file ? "new" : s.src);
+      if (s.file) fd.append("files", s.file);
+    });
+    return action(fd);
+  };
 
   return (
     <div>
-      <form action={action} className="grid gap-4 sm:grid-cols-2">
+      <form action={submit} className="grid gap-4 sm:grid-cols-2">
         <input type="hidden" name="mode" value={isNew ? "new" : "edit"} />
         <label className={label}>Name<input name="name" required maxLength={80} defaultValue={product?.name} className={field} /></label>
         <label className={label}>
@@ -44,23 +84,41 @@ export function ProductForm({ product, categories }: { product?: Product; catego
         </label>
 
         <div className="sm:col-span-2">
-          <p className={label}>Images <span className="font-normal text-neutral-500">(max 4, first is the main image)</span></p>
-          {images.length > 0 && (
-            <ul className="mt-2 flex flex-wrap gap-3">
-              {images.map((src, i) => (
-                <li key={src} className="w-28 text-center">
-                  <Image src={src} alt="" width={112} height={112} className="aspect-square w-full rounded-lg border border-neutral-200 object-cover" />
-                  <input type="hidden" name="images" value={src} />
-                  <div className="mt-1 flex justify-between text-sm">
-                    <button type="button" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Move left" className="px-2 disabled:opacity-30">←</button>
-                    <button type="button" onClick={() => setImages((a) => a.filter((_, n) => n !== i))} className="font-semibold text-brand">Remove</button>
-                    <button type="button" disabled={i === images.length - 1} onClick={() => move(i, 1)} aria-label="Move right" className="px-2 disabled:opacity-30">→</button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-          <input name="files" type="file" accept="image/jpeg,image/png,image/webp" multiple className="mt-2 block text-sm" />
+          <p className={label}>Images <span className="font-normal text-neutral-500">({slots.length}/{MAX}) · the first one is the main image · JPG, PNG or WebP, up to 5 MB each</span></p>
+          <input ref={picker} type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" onChange={(e) => onPick(e.target.files)} />
+          <ul className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {slots.map((s, i) => (
+              <li key={s.src} className="text-center">
+                <div className="relative aspect-square overflow-hidden rounded-lg border border-neutral-200 bg-neutral-100">
+                  {s.file ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={s.src} alt="" className="size-full object-cover" />
+                  ) : (
+                    <Image src={s.src} alt="" fill sizes="160px" className="object-cover" />
+                  )}
+                  {i === 0 && <span className="absolute left-1.5 top-1.5 rounded bg-ink px-1.5 py-0.5 text-xs font-bold text-white">Main</span>}
+                  {s.file && <span className="absolute right-1.5 top-1.5 rounded bg-brand px-1.5 py-0.5 text-xs font-bold text-white">New</span>}
+                </div>
+                <div className="mt-1.5 flex flex-wrap justify-center gap-x-3 gap-y-1 text-sm font-semibold">
+                  <button type="button" onClick={() => choose(i)} className="text-ink underline">Replace</button>
+                  <button type="button" onClick={() => setSlots((a) => a.filter((_, n) => n !== i))} className="text-brand underline">Remove</button>
+                </div>
+                <div className="flex justify-center gap-2 text-sm">
+                  <button type="button" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Move left" className="px-2 disabled:opacity-30">←</button>
+                  <button type="button" disabled={i === slots.length - 1} onClick={() => move(i, 1)} aria-label="Move right" className="px-2 disabled:opacity-30">→</button>
+                </div>
+              </li>
+            ))}
+            {slots.length < MAX && (
+              <li>
+                <button type="button" onClick={() => choose(null)} className="flex aspect-square w-full flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-brand bg-red-50/40 text-sm font-bold text-brand hover:bg-red-50">
+                  <ImagePlus className="size-6" aria-hidden="true" />
+                  Add image
+                </button>
+              </li>
+            )}
+          </ul>
+          <p className="mt-2 text-xs text-neutral-500">Changes to images apply when you press “Save changes”.</p>
         </div>
 
         <div className="flex items-center gap-4 sm:col-span-2">

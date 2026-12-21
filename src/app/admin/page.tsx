@@ -67,7 +67,7 @@ function Products() {
       ))}
       <details className="rounded-2xl border-2 border-dashed border-brand p-5">
         <summary className="cursor-pointer font-bold text-brand">+ Add product</summary>
-        <div className="mt-4"><ProductForm categories={categories} /></div>
+        <div className="mt-4"><ProductForm key={products.length} categories={categories} /></div>
       </details>
     </div>
   );
