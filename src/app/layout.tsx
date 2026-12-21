@@ -25,14 +25,12 @@ export const metadata: Metadata = {
     siteName: site.name,
     title: "Monokite India | Original Products, Delivered to Your Home",
     description,
-    images: [{ url: "/hero/hero-1.jpg", width: 1920, height: 1280, alt: "Kite festival" }],
     locale: "hi_IN",
   },
   twitter: {
     card: "summary_large_image",
     title: "Monokite India | Original Products, Delivered to Your Home",
     description,
-    images: ["/hero/hero-1.jpg"],
   },
   keywords: ["Monokite", "Monokite India", "Monokite Fighter", "Monofield Gold Ultra", "Monofill Gold", "buy Monokite online", "All India delivery"],
   applicationName: site.name,
@@ -45,7 +43,7 @@ const orgJsonLd = {
   "@type": "Organization",
   name: site.name,
   url: site.url,
-  logo: `${site.url}/brand/logo.webp`,
+  logo: `${site.url}/brand/logo.png`,
   email: site.supplier.email,
   sameAs: [site.instagram],
 };

@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const p = find((await params).slug);
   if (!p) return {};
   const description = p.description.trim().slice(0, 160) || `Book ${p.name} for ${inr(p.price)} — delivery included. Advance ${inr(p.advance)} on Instagram.`;
-  const image = p.image ?? "/hero/hero-1.jpg";
+  const image = p.image ?? "/opengraph-image";
   return {
     title: p.name,
     description,
@@ -32,7 +32,7 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
     brand: { "@type": "Brand", name: "Monokite" },
     ...(p.category && { category: p.category }),
     ...(p.description && { description: p.description }),
-    image: p.images.length ? p.images.map((i) => `${site.url}${i}`) : `${site.url}/hero/hero-1.jpg`,
+    image: p.images.length ? p.images.map((i) => `${site.url}${i}`) : `${site.url}/opengraph-image`,
     url: `${site.url}/products/${p.slug}`,
     offers: { "@type": "Offer", priceCurrency: "INR", price: p.price, availability: "https://schema.org/InStock", url: `${site.url}/products/${p.slug}` },
   };
