@@ -27,7 +27,7 @@ export function OrdersPanel({ orders }: { orders: Order[] }) {
           <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 font-bold text-ink">
             {o.id}
             <span className={`rounded-full px-2.5 py-0.5 text-xs ${COLOR[o.status]}`}>{LABEL[o.status]}</span>
-            <span className="font-normal text-neutral-500">{o.name} · {inr(o.amountDue)} · {new Date(o.createdAt).toLocaleString("en-IN")}</span>
+            <span className="font-normal text-neutral-500">{o.name} · {inr(o.amountDue)} · {new Date(o.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</span>
           </summary>
           <div className="mt-4 grid gap-5 text-sm sm:grid-cols-2">
             <div className="space-y-1">
