@@ -18,6 +18,28 @@ const badge = {
   payment_rejected: "bg-red-100 text-red-800",
 } as const;
 
+/**
+ * Phone photos are often several MB. Big uploads are slow on mobile data and can be refused by the server,
+ * so a large image is redrawn at most 1600 px wide/high as JPEG (a few hundred KB, still readable). Falls back to the original.
+ */
+async function shrink(f: File): Promise<File> {
+  const MAX = 1600;
+  try {
+    const img = await createImageBitmap(f);
+    const scale = Math.min(1, MAX / Math.max(img.width, img.height));
+    if (scale === 1 && f.size <= 800 * 1024) return f;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+    canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
+    img.close();
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.85));
+    return blob && blob.size < f.size ? new File([blob], f.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" }) : f;
+  } catch {
+    return f;
+  }
+}
+
 export function OrderView({ order, qr, upiId, payee }: Props) {
   const { t } = useLang();
   const p = t.pay;
@@ -28,7 +50,8 @@ export function OrderView({ order, qr, upiId, payee }: Props) {
   const [file, setFile] = useState<File>();
   const [preview, setPreview] = useState("");
   const [txn, setTxn] = useState("");
-  const pick = (f?: File) => {
+  const pick = async (raw?: File) => {
+    const f = raw && (await shrink(raw));
     setFile(f);
     setPreview((old) => { if (old) URL.revokeObjectURL(old); return f ? URL.createObjectURL(f) : ""; });
   };
