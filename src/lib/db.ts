@@ -6,7 +6,7 @@ import { randomBytes } from "node:crypto";
 import { seedProducts, type Product } from "@/config/products";
 import type { Order, OrderItem, OrderStatus } from "@/config/orders";
 
-export const DATA_DIR = process.env.DATA_DIR ?? path.join(process.cwd(), "data");
+export const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), "data");
 export const UPLOAD_DIR = path.join(DATA_DIR, "uploads");
 /** Payment receipts are private: only the admin route reads this folder. */
 export const RECEIPT_DIR = path.join(DATA_DIR, "receipts");
