@@ -3,7 +3,7 @@ import type { Order, OrderStatus } from "@/config/orders";
 import { approveOrderAction, rejectOrderAction } from "./actions";
 import { ConfirmButton } from "./ConfirmButton";
 import { ColorDot } from "@/components/ColorPicker";
-import { PhoneButtons } from "./PhoneButtons";
+import { CopyAddressButton, PhoneButtons } from "./PhoneButtons";
 
 const LABEL: Record<OrderStatus, string> = {
   pending_payment: "Pending payment",
@@ -37,7 +37,7 @@ export function OrdersPanel({ orders }: { orders: Order[] }) {
               <p className="font-bold text-ink">Customer</p>
               <p>{o.name}</p>
               <p className="flex flex-wrap items-center gap-2"><a href={`tel:${o.phone}`} className="text-brand">{o.phone}</a><PhoneButtons phone={o.phone} />{o.email && <span>{o.email}</span>}</p>
-              <p>{[o.house, o.landmark, o.street, o.city, o.district, o.state, o.pin].filter(Boolean).join(", ")}</p>
+              {(() => { const address = [o.house, o.landmark, o.street, o.city, o.district, o.state, o.pin].filter(Boolean).join(", "); return <><p>{address}</p><CopyAddressButton address={address} /></>; })()}
             </div>
             <div className="space-y-1">
               <p className="font-bold text-ink">Order</p>

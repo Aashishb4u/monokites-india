@@ -25,3 +25,18 @@ export function PhoneButtons({ phone }: { phone: string }) {
     </span>
   );
 }
+
+/** Blue text button that copies the delivery address. */
+export function CopyAddressButton({ address }: { address: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      onClick={() => navigator.clipboard.writeText(address).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }).catch(() => {})}
+      className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-blue-700"
+    >
+      {copied ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+      {copied ? "Copied" : "Copy address"}
+    </button>
+  );
+}
