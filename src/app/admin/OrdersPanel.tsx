@@ -28,13 +28,14 @@ export function OrdersPanel({ orders }: { orders: Order[] }) {
           <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 font-bold text-ink">
             {o.id}
             <span className={`rounded-full px-2.5 py-0.5 text-xs ${COLOR[o.status]}`}>{LABEL[o.status]}</span>
+            <a href={`tel:${o.phone}`} className="rounded-full bg-brand px-3 py-1 text-xs font-bold text-white hover:bg-brand-dark">Call</a>
             <span className="font-normal text-neutral-500">{o.name} · {inr(o.amountDue)} · {new Date(o.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</span>
           </summary>
           <div className="mt-4 grid gap-5 text-sm sm:grid-cols-2">
             <div className="space-y-1">
               <p className="font-bold text-ink">Customer</p>
               <p>{o.name}</p>
-              <p><a href={`tel:${o.phone}`} className="text-brand">{o.phone}</a>{o.email && ` · ${o.email}`}</p>
+              <p className="flex flex-wrap items-center gap-2"><a href={`tel:${o.phone}`} className="text-brand">{o.phone}</a><a href={`tel:${o.phone}`} className="rounded-full bg-brand px-3 py-1 text-xs font-bold text-white hover:bg-brand-dark">Call</a>{o.email && <span>{o.email}</span>}</p>
               <p>{[o.house, o.landmark, o.street, o.city, o.district, o.state, o.pin].filter(Boolean).join(", ")}</p>
             </div>
             <div className="space-y-1">
