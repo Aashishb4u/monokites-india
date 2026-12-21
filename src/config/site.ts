@@ -5,8 +5,7 @@ export const site = {
   supplier: {
     name: "Jai Shriram Traders",
     email: "monokitesindia@gmail.com",
-    // Supplied as "899938885" (9 digits). Confirm the full 10-digit number.
-    phone: "899938885",
+    phone: "7507665959",
   },
   // Default payment QR. An image uploaded in /admin (Payment settings) replaces it.
   upiQr: "/brand/upi-qr.jpg",
