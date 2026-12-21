@@ -2,6 +2,7 @@ import { inr } from "@/config/products";
 import type { Order, OrderStatus } from "@/config/orders";
 import { approveOrderAction, rejectOrderAction } from "./actions";
 import { ConfirmButton } from "./ConfirmButton";
+import { ColorDot } from "@/components/ColorPicker";
 
 const LABEL: Record<OrderStatus, string> = {
   pending_payment: "Pending payment",
@@ -38,7 +39,7 @@ export function OrdersPanel({ orders }: { orders: Order[] }) {
             </div>
             <div className="space-y-1">
               <p className="font-bold text-ink">Order</p>
-              {o.items.map((i) => <p key={i.slug}>{i.name} × {i.qty} = {inr(i.price * i.qty)}</p>)}
+              {o.items.map((i, n) => <p key={n}>{i.name}{i.color && <> · <ColorDot name={i.color} hex={i.colorHex} /></>} × {i.qty} = {inr(i.price * i.qty)}</p>)}
               <p>Total {inr(o.total)} · <b>Payment to verify: {inr(o.amountDue)}</b> · Remaining on delivery {inr(o.total - o.amountDue)}</p>
               <p>UPI reference: <b>{o.txnId || "not given"}</b></p>
             </div>

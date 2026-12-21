@@ -79,6 +79,10 @@ export function ProductForm({ product, categories }: { product?: Product; catego
           <input type="checkbox" name="active" defaultChecked={product?.active ?? true} className="size-4 accent-brand" /> Visible on website
         </label>
         <label className={`${label} sm:col-span-2`}>
+          Colours <span className="font-normal text-neutral-500">· one per line as “Name #hex”, e.g. Red #dc2626 · leave empty if customers do not choose a colour</span>
+          <textarea name="colors" rows={5} defaultValue={(product?.colors ?? []).map((c) => `${c.name} ${c.hex}`).join("\n")} className={`${field} font-mono text-sm`} />
+        </label>
+        <label className={`${label} sm:col-span-2`}>
           Details
           <textarea name="description" rows={4} maxLength={2000} defaultValue={product?.description} className={field} />
         </label>

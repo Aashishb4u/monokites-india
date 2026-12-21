@@ -1,6 +1,8 @@
 export type OrderStatus = "pending_payment" | "awaiting_verification" | "payment_received" | "payment_rejected";
 
-export type OrderItem = { slug: string; name: string; price: number; advance: number; qty: number };
+export type OrderItem = { slug: string; name: string; price: number; advance: number; qty: number;
+  /** Colour chosen at order time (name and hex copied, like prices). Absent on older orders and colourless products. */
+  color?: string; colorHex?: string };
 
 export type Order = {
   id: string;

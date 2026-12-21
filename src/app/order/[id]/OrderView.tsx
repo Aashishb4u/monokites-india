@@ -7,6 +7,7 @@ import { CheckCircle2, Clock, Upload, XCircle } from "lucide-react";
 import { inr } from "@/config/products";
 import type { Order } from "@/config/orders";
 import { useLang } from "@/components/LanguageProvider";
+import { ColorDot } from "@/components/ColorPicker";
 import { submitReceiptAction, type ReceiptState } from "./actions";
 
 type Props = { order: Omit<Order, "receipt"> & { receipt?: undefined }; qr: string; upiId: string; payee: string };
@@ -99,9 +100,9 @@ export function OrderView({ order, qr, upiId, payee }: Props) {
       <section className="mt-6 rounded-2xl border border-neutral-200 p-5">
         <h2 className="font-bold text-ink">{p.items}</h2>
         <ul className="mt-3 divide-y divide-neutral-100 text-sm">
-          {order.items.map((i) => (
-            <li key={i.slug} className="flex justify-between gap-3 py-2">
-              <span>{i.name} × {i.qty} <span className="text-neutral-500">({inr(i.price)} each)</span></span>
+          {order.items.map((i, n) => (
+            <li key={n} className="flex justify-between gap-3 py-2">
+              <span>{i.name}{i.color && <> · <ColorDot name={i.color} hex={i.colorHex} /></>} × {i.qty} <span className="text-neutral-500">({inr(i.price)} each)</span></span>
               <span className="font-semibold">{inr(i.price * i.qty)}</span>
             </li>
           ))}

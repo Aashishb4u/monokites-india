@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Truck } from "lucide-react";
 import { inr, remaining, type Product } from "@/config/products";
 import { useLang } from "./LanguageProvider";
-import { useOrder } from "./OrderDialog";
+import { AddToCartButton } from "./AddToCartButton";
 
 export function ProductImage({ product, sizes, src = product.image }: { product: Product; sizes: string; src?: string }) {
   const { t } = useLang();
@@ -22,7 +22,6 @@ export function ProductImage({ product, sizes, src = product.image }: { product:
 
 export function ProductCard({ product }: { product: Product }) {
   const { t } = useLang();
-  const openOrder = useOrder();
   return (
     <article className="flex flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm transition-shadow hover:shadow-lg" data-testid={`product-${product.slug}`}>
       <Link href={`/products/${product.slug}`} className="relative block aspect-square bg-neutral-100" aria-label={`${t.products.details}: ${product.name}`}>
@@ -36,6 +35,13 @@ export function ProductCard({ product }: { product: Product }) {
         {product.category && <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">{product.category}</p>}
         <h3 className="text-lg font-bold text-ink">{product.name}</h3>
         <p className="mt-1 text-3xl font-extrabold text-brand" data-testid="price">{inr(product.price)}</p>
+        {product.colors.length > 0 && (
+          <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={t.form.color}>
+            {product.colors.map((c) => (
+              <li key={c.name} title={c.name} style={{ backgroundColor: c.hex }} className="size-5 rounded-full ring-1 ring-neutral-300"><span className="sr-only">{c.name}</span></li>
+            ))}
+          </ul>
+        )}
         <dl className="mt-3 space-y-1.5 text-sm">
           <div className="flex justify-between gap-3 rounded-lg bg-neutral-50 px-3 py-2">
             <dt className="text-neutral-600">{t.products.advance}</dt>
@@ -50,9 +56,7 @@ export function ProductCard({ product }: { product: Product }) {
           <Link href={`/products/${product.slug}`} className="rounded-full border-2 border-ink px-4 py-2.5 text-center text-sm font-bold text-ink transition-colors hover:bg-ink hover:text-white">
             {t.products.details}
           </Link>
-          <button type="button" onClick={() => openOrder(product.slug)} className="rounded-full bg-brand px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-brand-dark">
-            {t.products.purchase}
-          </button>
+          <AddToCartButton slug={product.slug} className="rounded-full bg-brand px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-brand-dark" />
         </div>
       </div>
     </article>

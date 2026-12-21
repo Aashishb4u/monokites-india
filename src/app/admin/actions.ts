@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { checkCredentials, endSession, isAdmin, loginBlocked, recordLoginFailure, startSession } from "@/lib/auth";
 import { decideOrder, deleteProduct, getAllProducts, hasProduct, saveProduct, setSetting, UPLOAD_DIR } from "@/lib/db";
+import type { Color } from "@/config/products";
 
 export type FormState = { error?: string; ok?: string };
 
@@ -47,6 +48,15 @@ export async function saveProductAction(_: FormState, fd: FormData): Promise<For
   if (!(advance >= 0 && advance <= price)) return { error: "Advance must be between 0 and the price." };
   if (isNew ? hasProduct(slug) : !hasProduct(slug)) return { error: isNew ? "That slug already exists." : "Product not found." };
 
+  const colors: Color[] = [];
+  for (const line of text(fd.get("colors"), 1000).split("\n").map((l) => l.trim()).filter(Boolean)) {
+    const m = /^([^#,]{1,40}?)\s+(#[0-9a-fA-F]{6})$/.exec(line);
+    if (!m) return { error: `Colour line “${line}” must look like: Red #dc2626` };
+    if (colors.some((c) => c.name.toLowerCase() === m[1].toLowerCase())) return { error: `Colour “${m[1]}” is listed twice.` };
+    colors.push({ name: m[1], hex: m[2].toLowerCase() });
+  }
+  if (colors.length > 20) return { error: "At most 20 colours per product." };
+
   // `order` lists the final images in display order: an existing path, or "new" for the next uploaded file.
   const order = fd.getAll("order").map(String).filter((o) => o === "new" || OWN_IMAGE.test(o) || PUBLIC_IMAGE.test(o));
   if (order.length > MAX_IMAGES) return { error: `At most ${MAX_IMAGES} images per product.` };
@@ -70,7 +80,7 @@ export async function saveProductAction(_: FormState, fd: FormData): Promise<For
     images.push(`/uploads/${file}`);
   }
 
-  saveProduct({ slug, name, price, advance, category: text(fd.get("category"), 40), description: text(fd.get("description"), 2000), images, active: fd.get("active") === "on" }, isNew);
+  saveProduct({ slug, name, price, advance, category: text(fd.get("category"), 40), description: text(fd.get("description"), 2000), images, colors, active: fd.get("active") === "on" }, isNew);
   revalidatePath("/", "layout");
   return { ok: isNew ? "Product added." : "Saved." };
 }

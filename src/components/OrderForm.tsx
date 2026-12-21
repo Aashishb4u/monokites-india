@@ -8,8 +8,9 @@ import { cities, states } from "@/config/india";
 import { inr, remaining } from "@/config/products";
 import { useLang } from "./LanguageProvider";
 import { useProducts } from "./ProductsProvider";
+import { ColorPicker } from "./ColorPicker";
 
-export type Line = { slug: string; qty: number };
+export type Line = { slug: string; qty: number; color: string };
 type Status = "idle" | "sending" | "error" | "invalid";
 
 const Req = () => <span className="text-brand" aria-hidden="true"> *</span>;
@@ -19,13 +20,13 @@ const field = "w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 
 const newKey = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
 
 /** The checkout form. Used inside the order dialog and on the /checkout page. */
-export function OrderForm({ initialLines, onDone }: { initialLines: Line[]; onDone?: () => void }) {
+export function OrderForm({ initialLines, onDone, onLinesChange }: { initialLines: Line[]; onDone?: () => void; onLinesChange?: (lines: Line[]) => void }) {
   const { t } = useLang();
   const products = useProducts();
   const router = useRouter();
   // One key per form: a double click or retry returns the same order instead of a duplicate.
   const [idem] = useState(newKey);
-  const [lines, setLines] = useState<Line[]>(initialLines.length ? initialLines : [{ slug: products[0]?.slug ?? "", qty: 1 }]);
+  const [lines, setLines] = useState<Line[]>(initialLines.length || onLinesChange ? initialLines : [{ slug: products[0]?.slug ?? "", qty: 1, color: "" }]);
   const [status, setStatus] = useState<Status>("idle");
   const [loc, setLoc] = useState({ pin: "", state: "", city: "" });
 
@@ -42,7 +43,8 @@ export function OrderForm({ initialLines, onDone }: { initialLines: Line[]; onDo
       .catch(() => {});
   };
 
-  const update = (i: number, patch: Partial<Line>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
+  const change = (fn: (ls: Line[]) => Line[]) => { const next = fn(lines); setLines(next); onLinesChange?.(next); };
+  const update = (i: number, patch: Partial<Line>) => change((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
   const sum = lines.reduce(
     (a, l) => {
       const p = products.find((x) => x.slug === l.slug);
@@ -85,6 +87,62 @@ export function OrderForm({ initialLines, onDone }: { initialLines: Line[]; onDo
         <p className="text-sm text-neutral-600">{f.intro}</p>
         {/* Honeypot: hidden from people, filled by bots. */}
         <input name="hp_trap" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
+        <fieldset className="space-y-3 rounded-xl bg-neutral-50 p-4">
+          <legend className="px-1 text-sm font-bold text-ink">{f.items}</legend>
+          {lines.length === 0 && <p className="text-sm text-neutral-600">{f.cartEmpty}</p>}
+          {lines.map((l, i) => {
+        const p = products.find((x) => x.slug === l.slug);
+        return (
+          <div key={i} className="rounded-xl bg-white p-3 ring-1 ring-neutral-200">
+            <div className="flex items-start gap-3">
+              <label className="min-w-0 flex-1 text-sm font-semibold text-ink">
+                {f.product}<Req />
+                <select value={l.slug} onChange={(e) => update(i, { slug: e.target.value, color: "" })} className={`${field} mt-1 font-normal`}>
+                  {products.map((x) => (
+                    <option key={x.slug} value={x.slug}>{x.name} — {inr(x.price)}</option>
+                  ))}
+                </select>
+              </label>
+              {(lines.length > 1 || onLinesChange) && (
+                <button type="button" onClick={() => change((ls) => ls.filter((_, j) => j !== i))} aria-label={f.remove} className="-mr-1 rounded-full p-2 text-neutral-500 hover:bg-neutral-100 hover:text-brand">
+                  <X className="size-5" />
+                </button>
+              )}
+            </div>
+            <div className="mt-3 flex items-end gap-3">
+              <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-neutral-100 ring-1 ring-neutral-200">
+                {p?.image && <Image src={p.image} alt={p.name} fill sizes="64px" className="object-cover" />}
+              </div>
+              <label className="w-24 text-sm font-semibold text-ink">
+                {f.qty}<Req />
+                <input
+                  type="number" min={1} max={50} required value={l.qty}
+                  onChange={(e) => update(i, { qty: Math.max(1, Math.min(50, Number(e.target.value) || 1)) })}
+                  className={`${field} mt-1 font-normal`}
+                />
+              </label>
+              <p className="ml-auto pb-2.5 text-lg font-extrabold text-ink">{p ? inr(p.price * l.qty) : ""}</p>
+            </div>
+            {p && p.colors.length > 0 && (
+              <div className="mt-3">
+                <ColorPicker colors={p.colors} value={l.color} onChange={(color) => update(i, { color })} name={`color-${i}`} label={f.color} required />
+              </div>
+            )}
+          </div>
+        );
+      })}
+      {lines.length < 10 && (
+            <button type="button" onClick={() => change((ls) => [...ls, { slug: products[0]?.slug ?? "", qty: 1, color: "" }])} className="w-full rounded-full border-2 border-dashed border-brand px-4 py-2.5 text-sm font-bold text-brand transition-colors hover:bg-brand hover:text-white">
+              {f.add}
+            </button>
+          )}
+          <dl className="space-y-1 border-t border-neutral-200 pt-3 text-sm">
+            <div className="flex justify-between"><dt>{f.total}</dt><dd className="font-extrabold text-brand">{inr(sum.total)}</dd></div>
+            <div className="flex justify-between"><dt>{f.advance}</dt><dd className="font-bold">{inr(sum.advance)}</dd></div>
+            <div className="flex justify-between"><dt>{f.rest}</dt><dd className="font-bold">{inr(sum.rest)}</dd></div>
+          </dl>
+        </fieldset>
+
         <div className="grid gap-4 sm:grid-cols-2">
           {input("name", f.name, { required: true, maxLength: 80, autoComplete: "name" })}
           {input("phone", f.phone, { required: true, type: "tel", inputMode: "numeric", pattern: "(\\+?91)?[6-9][0-9]{9}", maxLength: 14, autoComplete: "tel" })}
@@ -104,60 +162,13 @@ export function OrderForm({ initialLines, onDone }: { initialLines: Line[]; onDo
           </div>
         </div>
 
-        <fieldset className="space-y-3 rounded-xl bg-neutral-50 p-4">
-          <legend className="px-1 text-sm font-bold text-ink">{f.items}</legend>
-          {lines.map((l, i) => {
-        const p = products.find((x) => x.slug === l.slug);
-        return (
-          <div key={i} className="flex items-center gap-3">
-            <div className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-white ring-1 ring-neutral-200">
-              {p?.image && <Image src={p.image} alt="" fill sizes="56px" className="object-cover" />}
-            </div>
-            <div className="grid min-w-0 flex-1 grid-cols-[1fr_auto] items-end gap-2">
-              <label className="col-span-2 min-w-0 text-sm font-semibold text-ink sm:col-span-1">
-                {f.product}<Req />
-                <select value={l.slug} onChange={(e) => update(i, { slug: e.target.value })} className={`${field} mt-1 font-normal`}>
-                  {products.map((x) => (
-                    <option key={x.slug} value={x.slug}>{x.name} — {inr(x.price)}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="w-20 text-sm font-semibold text-ink">
-                {f.qty}<Req />
-                <input
-                  type="number" min={1} max={50} required value={l.qty}
-                  onChange={(e) => update(i, { qty: Math.max(1, Math.min(50, Number(e.target.value) || 1)) })}
-                  className={`${field} mt-1 font-normal`}
-                />
-              </label>
-              <p className="self-center text-right text-sm font-bold text-ink sm:col-start-2">{p ? inr(p.price * l.qty) : ""}</p>
-            </div>
-            {lines.length > 1 && (
-              <button type="button" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))} aria-label={f.remove} className="rounded-full p-2 text-neutral-500 hover:bg-white hover:text-brand">
-                <X className="size-4" />
-              </button>
-            )}
-          </div>
-        );
-      })}
-      {lines.length < 10 && (
-            <button type="button" onClick={() => setLines((ls) => [...ls, { slug: products[0]?.slug ?? "", qty: 1 }])} className="text-sm font-bold text-brand hover:underline">
-              {f.add}
-            </button>
-          )}
-          <dl className="space-y-1 border-t border-neutral-200 pt-3 text-sm">
-            <div className="flex justify-between"><dt>{f.total}</dt><dd className="font-extrabold text-brand">{inr(sum.total)}</dd></div>
-            <div className="flex justify-between"><dt>{f.advance}</dt><dd className="font-bold">{inr(sum.advance)}</dd></div>
-            <div className="flex justify-between"><dt>{f.rest}</dt><dd className="font-bold">{inr(sum.rest)}</dd></div>
-          </dl>
-        </fieldset>
 
         {(status === "error" || status === "invalid") && (
           <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-brand-dark">
             {status === "invalid" ? f.invalid : f.error}
           </p>
         )}
-        <button type="submit" disabled={status === "sending"} className="w-full rounded-full bg-brand px-6 py-3.5 font-bold text-white transition-colors hover:bg-brand-dark disabled:opacity-60">
+        <button type="submit" disabled={status === "sending" || lines.length === 0} className="w-full rounded-full bg-brand px-6 py-3.5 font-bold text-white transition-colors hover:bg-brand-dark disabled:opacity-60">
           {status === "sending" ? f.sending : f.submit}
         </button>
       </form>

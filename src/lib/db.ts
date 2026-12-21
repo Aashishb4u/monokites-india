@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { randomBytes } from "node:crypto";
-import { seedProducts, type Product } from "@/config/products";
+import { seedProducts, kiteStringColors, findColor, type Product } from "@/config/products";
 import type { Order, OrderItem, OrderStatus } from "@/config/orders";
 
 export const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), "data");
@@ -12,7 +12,7 @@ export const UPLOAD_DIR = path.join(DATA_DIR, "uploads");
 export const RECEIPT_DIR = path.join(DATA_DIR, "receipts");
 
 // Bump when the schema below changes: dev hot reload keeps the old connection alive and would skip the new tables.
-const SCHEMA_VERSION = 4;
+const SCHEMA_VERSION = 7;
 const g = globalThis as unknown as { __monokiteDb?: { v: number; db: DatabaseSync } };
 
 function open() {
@@ -37,13 +37,16 @@ function open() {
       status TEXT NOT NULL DEFAULT 'pending_payment', txn_id TEXT NOT NULL DEFAULT '',
       receipt TEXT NOT NULL DEFAULT '', reject_reason TEXT NOT NULL DEFAULT ''
     );`);
+  if (!(db.prepare("PRAGMA table_info(products)").all() as { name: string }[]).some((c) => c.name === "colors")) {
+    db.exec("ALTER TABLE products ADD COLUMN colors TEXT NOT NULL DEFAULT '[]'");
+  }
   const cols = (db.prepare("PRAGMA table_info(orders)").all() as { name: string }[]).map((c) => c.name);
   for (const [name, def] of [["ocr_state", "TEXT NOT NULL DEFAULT ''"], ["receipt_amount", "INTEGER"], ["receipt_ref", "TEXT NOT NULL DEFAULT ''"], ["receipt_paid_at", "TEXT NOT NULL DEFAULT ''"], ["receipt_status", "TEXT NOT NULL DEFAULT ''"]]) {
     if (!cols.includes(name)) db.exec(`ALTER TABLE orders ADD COLUMN ${name} ${def}`);
   }
   if ((db.prepare("SELECT COUNT(*) AS c FROM products").get() as { c: number }).c === 0) {
-    const ins = db.prepare("INSERT INTO products (slug,name,price,advance,category,description,images,sort,active) VALUES (?,?,?,?,?,?,?,?,?)");
-    seedProducts.forEach((p, i) => ins.run(p.slug, p.name, p.price, p.advance, p.category, p.description, JSON.stringify(p.images), i, 1));
+    const ins = db.prepare("INSERT INTO products (slug,name,price,advance,category,description,images,colors,sort,active) VALUES (?,?,?,?,?,?,?,?,?,?)");
+    seedProducts.forEach((p, i) => ins.run(p.slug, p.name, p.price, p.advance, p.category, p.description, JSON.stringify(p.images), JSON.stringify(p.colors), i, 1));
   }
   // One time: give products created before photos existed their local photos.
   if (!db.prepare("SELECT 1 FROM settings WHERE key = 'photos_seeded_2'").get()) {
@@ -51,14 +54,19 @@ function open() {
     seedProducts.forEach((p) => p.images.length && upd.run(JSON.stringify(p.images), p.slug));
     db.prepare("INSERT INTO settings (key, value) VALUES ('photos_seeded_2', '1')").run();
   }
+  // One time: every product gets the 10 kite string colours (replaces the earlier placeholder set). Later edits in /admin are never overwritten.
+  if (!db.prepare("SELECT 1 FROM settings WHERE key = 'colors_seeded_3'").get()) {
+    db.prepare("UPDATE products SET colors = ?").run(JSON.stringify(kiteStringColors));
+    db.prepare("INSERT INTO settings (key, value) VALUES ('colors_seeded_3', '1')").run();
+  }
   g.__monokiteDb = { v: SCHEMA_VERSION, db };
   return db;
 }
 
-type Row = { slug: string; name: string; price: number; advance: number; category: string; description: string; images: string; active: number };
+type Row = { slug: string; name: string; price: number; advance: number; category: string; description: string; images: string; colors: string; active: number };
 const toProduct = (r: Row): Product => {
   const images = JSON.parse(r.images) as string[];
-  return { slug: r.slug, name: r.name, price: r.price, advance: r.advance, category: r.category, description: r.description, images, image: images[0], active: !!r.active };
+  return { slug: r.slug, name: r.name, price: r.price, advance: r.advance, category: r.category, description: r.description, images, image: images[0], colors: JSON.parse(r.colors) as Product["colors"], active: !!r.active };
 };
 
 /** Public catalogue: active products only. */
@@ -79,13 +87,14 @@ export const hasProduct = (slug: string) => !!open().prepare("SELECT 1 FROM prod
 export function saveProduct(p: Omit<Product, "image">, isNew: boolean) {
   const db = open();
   const imgs = JSON.stringify(p.images);
+  const colors = JSON.stringify(p.colors);
   if (isNew) {
     const next = (db.prepare("SELECT COALESCE(MAX(sort), -1) + 1 AS n FROM products").get() as { n: number }).n;
-    db.prepare("INSERT INTO products (slug,name,price,advance,category,description,images,sort,active) VALUES (?,?,?,?,?,?,?,?,?)")
-      .run(p.slug, p.name, p.price, p.advance, p.category, p.description, imgs, next, p.active ? 1 : 0);
+    db.prepare("INSERT INTO products (slug,name,price,advance,category,description,images,colors,sort,active) VALUES (?,?,?,?,?,?,?,?,?,?)")
+      .run(p.slug, p.name, p.price, p.advance, p.category, p.description, imgs, colors, next, p.active ? 1 : 0);
   } else {
-    db.prepare("UPDATE products SET name=?, price=?, advance=?, category=?, description=?, images=?, active=? WHERE slug=?")
-      .run(p.name, p.price, p.advance, p.category, p.description, imgs, p.active ? 1 : 0, p.slug);
+    db.prepare("UPDATE products SET name=?, price=?, advance=?, category=?, description=?, images=?, colors=?, active=? WHERE slug=?")
+      .run(p.name, p.price, p.advance, p.category, p.description, imgs, colors, p.active ? 1 : 0, p.slug);
   }
 }
 
@@ -111,7 +120,7 @@ const toOrder = (r: OrderRow): Order => ({
 });
 
 export type NewOrder = Pick<Order, "name" | "phone" | "email" | "house" | "landmark" | "street" | "city" | "district" | "state" | "pin"> & {
-  items: { slug: string; qty: number }[];
+  items: { slug: string; qty: number; color?: string }[];
 };
 
 const ID_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -130,7 +139,8 @@ export function createOrder(input: NewOrder, idem: string): Order {
   const catalogue = getProducts();
   const items: OrderItem[] = input.items.map((i) => {
     const p = catalogue.find((x) => x.slug === i.slug)!;
-    return { slug: p.slug, name: p.name, price: p.price, advance: p.advance, qty: i.qty };
+    const c = findColor(p, i.color);
+    return { slug: p.slug, name: p.name, price: p.price, advance: p.advance, qty: i.qty, ...(c && { color: c.name, colorHex: c.hex }) };
   });
   const total = items.reduce((a, i) => a + i.price * i.qty, 0);
   const amountDue = items.reduce((a, i) => a + i.advance * i.qty, 0);

@@ -6,8 +6,10 @@ import { useState } from "react";
 import { ChevronLeft, ChevronRight, Minus, Plus, Truck } from "lucide-react";
 import { inr, remaining, type Product } from "@/config/products";
 import { useLang } from "./LanguageProvider";
-import { useOrder } from "./OrderDialog";
+import { useCart } from "./OrderDialog";
+import { AddToCartButton } from "./AddToCartButton";
 import { ProductImage } from "./ProductCard";
+import { ColorPicker } from "./ColorPicker";
 
 function Gallery({ product }: { product: Product }) {
   const imgs = product.images?.length ? product.images : product.image ? [product.image] : [];
@@ -42,8 +44,10 @@ function Gallery({ product }: { product: Product }) {
 
 export function ProductDetail({ product }: { product: Product }) {
   const { t } = useLang();
-  const openOrder = useOrder();
+  const { add, open } = useCart();
   const [qty, setQty] = useState(1);
+  const [color, setColor] = useState("");
+  const needColor = product.colors.length > 0 && !color;
   const clamp = (n: number) => Math.max(1, Math.min(50, n || 1));
   const rows = [
     [t.products.price, inr(product.price * qty)],
@@ -78,6 +82,11 @@ export function ProductDetail({ product }: { product: Product }) {
               </div>
             ))}
           </dl>
+          {product.colors.length > 0 && (
+            <div className="mt-6">
+              <ColorPicker colors={product.colors} value={color} onChange={setColor} name="color" label={t.form.color} required />
+            </div>
+          )}
           <div className="mt-6 flex items-center justify-between gap-4">
             <span className="font-semibold text-ink">{t.form.qty}</span>
             <div className="inline-flex items-center rounded-full border border-neutral-300">
@@ -86,9 +95,13 @@ export function ProductDetail({ product }: { product: Product }) {
               <button type="button" onClick={() => setQty(clamp(qty + 1))} aria-label="+" className="p-3 text-ink hover:text-brand"><Plus className="size-4" /></button>
             </div>
           </div>
-          <button type="button" onClick={() => openOrder(product.slug, qty)} className="mt-4 w-full rounded-full bg-brand px-6 py-3.5 font-bold text-white transition-colors hover:bg-brand-dark">
-            {t.products.purchase}
-          </button>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <AddToCartButton slug={product.slug} qty={qty} color={color} disabled={needColor} className="rounded-full border-2 border-brand px-6 py-3.5 font-bold text-brand transition-colors hover:bg-brand hover:text-white disabled:cursor-not-allowed disabled:opacity-50" />
+            <button type="button" onClick={() => { add(product.slug, qty, color); open(); }} disabled={needColor} className="rounded-full bg-brand px-6 py-3.5 font-bold text-white transition-colors hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50">
+              {t.products.purchase}
+            </button>
+          </div>
+          {needColor && <p className="mt-2 text-center text-sm font-semibold text-brand">{t.form.pickColor}</p>}
           {product.description && <p className="mt-6 whitespace-pre-line text-neutral-700">{product.description}</p>}
           <div className="mt-8 rounded-2xl bg-neutral-50 p-5">
             <h2 className="font-bold text-ink">{t.products.bookingTitle}</h2>

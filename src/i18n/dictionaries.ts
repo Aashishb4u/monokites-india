@@ -13,7 +13,7 @@ export type Dict = {
   hero: { title: string; sub: string; primary: string; secondary: string; chips: string[] };
   products: {
     title: string; sub: string; price: string; advance: string; remaining: string;
-    delivery: string; details: string; purchase: string; book: string; bookTelegram: string; back: string; notFoundImage: string;
+    delivery: string; details: string; purchase: string; addToCart: string; added: string; book: string; bookTelegram: string; back: string; notFoundImage: string;
     bookingTitle: string; bookingText: string;
   };
   about: { title: string; p1: string; p2: string; supplier: string };
@@ -29,7 +29,7 @@ export type Dict = {
     city: string; pin: string; pickState: string; pickCity: string;
     items: string; product: string; qty: string; add: string; remove: string;
     total: string; advance: string; rest: string; submit: string; sending: string;
-    error: string; invalid: string; close: string; state: string;
+    error: string; invalid: string; close: string; state: string; color: string; pickColor: string; cart: string; cartEmpty: string;
   };
   pay: { orderId: string; items: string; delivery: string; deliveryFree: string; total: string; payNow: string; rest: string; statusPending: string; statusAwaiting: string; statusReceived: string; statusRejected: string; scanTitle: string; scanText: string; payApp: string; upiId: string; copy: string; noQr: string; uploadTitle: string; receipt: string; txn: string; submit: string; submitting: string; awaiting: string; received: string; rejected: string; reason: string; resubmit: string; saveLink: string; errImage: string; errTxn: string; errGeneric: string; errTooBig: string; track: string; uploadBtn: string; uploadHint: string; replace: string; remove: string };
 };
@@ -53,7 +53,7 @@ const hi: Dict = {
     remaining: "बाकी (डिलीवरी के बाद)",
     delivery: "डिलीवरी शामिल",
     details: "प्रोडक्ट डिटेल्स",
-    purchase: "खरीदें",
+    purchase: "खरीदें", addToCart: "कार्ट में जोड़ें", added: "जोड़ा गया ✓",
     book: "Instagram पर मैसेज करें",
     bookTelegram: "Telegram पर मैसेज करें",
     back: "सभी प्रोडक्ट्स",
@@ -111,7 +111,7 @@ const hi: Dict = {
     items: "प्रोडक्ट और मात्रा", product: "प्रोडक्ट", qty: "मात्रा", add: "+ और प्रोडक्ट जोड़ें", remove: "हटाएँ",
     total: "कुल कीमत", advance: "कुल एडवांस", rest: "बाकी (डिलीवरी के बाद)",
     submit: "पेमेंट के लिए आगे बढ़ें", sending: "भेजा जा रहा है…", state: "राज्य",
-    error: "कुछ गड़बड़ हुई। कृपया दोबारा कोशिश करें।", invalid: "कृपया सभी ज़रूरी जानकारी सही भरें।", close: "बंद करें",
+    error: "कुछ गड़बड़ हुई। कृपया दोबारा कोशिश करें।", invalid: "कृपया सभी ज़रूरी जानकारी सही भरें।", close: "बंद करें", color: "रंग", pickColor: "कृपया रंग चुनें", cart: "कार्ट", cartEmpty: "आपका कार्ट खाली है।",
   },
   pay: {
     orderId: "ऑर्डर आईडी",
@@ -173,7 +173,7 @@ const en: Dict = {
     remaining: "Remaining (after delivery)",
     delivery: "Delivery included",
     details: "Product Details",
-    purchase: "Purchase",
+    purchase: "Purchase", addToCart: "Add to cart", added: "Added ✓",
     book: "Message on Instagram",
     bookTelegram: "Message on Telegram",
     back: "All products",
@@ -231,7 +231,7 @@ const en: Dict = {
     items: "Products and quantity", product: "Product", qty: "Quantity", add: "+ Add another product", remove: "Remove",
     total: "Total price", advance: "Total advance", rest: "Remaining (after delivery)",
     submit: "Continue to payment", sending: "Sending…", state: "State",
-    error: "Something went wrong. Please try again.", invalid: "Please fill in all required details correctly.", close: "Close",
+    error: "Something went wrong. Please try again.", invalid: "Please fill in all required details correctly.", close: "Close", color: "Colour", pickColor: "Please choose a colour", cart: "Cart", cartEmpty: "Your cart is empty.",
   },
   pay: {
     orderId: "Order ID",
@@ -293,7 +293,7 @@ const mr: Dict = {
     remaining: "उर्वरित (डिलिव्हरीनंतर)",
     delivery: "डिलिव्हरी समाविष्ट",
     details: "प्रॉडक्ट डिटेल्स",
-    purchase: "खरेदी करा",
+    purchase: "खरेदी करा", addToCart: "कार्टमध्ये जोडा", added: "जोडले ✓",
     book: "Instagram वर मेसेज करा",
     bookTelegram: "Telegram वर मेसेज करा",
     back: "सर्व प्रॉडक्ट्स",
@@ -351,7 +351,7 @@ const mr: Dict = {
     items: "प्रॉडक्ट आणि संख्या", product: "प्रॉडक्ट", qty: "संख्या", add: "+ आणखी प्रॉडक्ट जोडा", remove: "काढा",
     total: "एकूण किंमत", advance: "एकूण अॅडव्हान्स", rest: "उर्वरित (डिलिव्हरीनंतर)",
     submit: "पेमेंटसाठी पुढे जा", sending: "पाठवत आहे…", state: "राज्य",
-    error: "काहीतरी चूक झाली. कृपया पुन्हा प्रयत्न करा.", invalid: "कृपया सर्व आवश्यक माहिती योग्य भरा.", close: "बंद करा",
+    error: "काहीतरी चूक झाली. कृपया पुन्हा प्रयत्न करा.", invalid: "कृपया सर्व आवश्यक माहिती योग्य भरा.", close: "बंद करा", color: "रंग", pickColor: "कृपया रंग निवडा", cart: "कार्ट", cartEmpty: "तुमचा कार्ट रिकामा आहे.",
   },
   pay: {
     orderId: "ऑर्डर आयडी",

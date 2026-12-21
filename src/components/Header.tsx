@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Menu, X } from "lucide-react";
-import { useOrder } from "./OrderDialog";
+import { Menu, ShoppingCart, X } from "lucide-react";
+import { useCart } from "./OrderDialog";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { useLang } from "./LanguageProvider";
 import { Logo } from "./Logo";
@@ -11,7 +11,7 @@ import { Logo } from "./Logo";
 export function Header() {
   const { t } = useLang();
   const [open, setOpen] = useState(false);
-  const openOrder = useOrder();
+  const { count, open: openCart } = useCart();
   const links = [
     { href: "/", label: t.nav.home },
     { href: "/#products", label: t.nav.products },
@@ -36,8 +36,10 @@ export function Header() {
           </nav>
           <div className="flex items-center gap-3">
             <LanguageSwitcher className="hidden sm:inline-flex" />
-            <button type="button" onClick={() => openOrder()} className="hidden items-center gap-2 rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-dark md:inline-flex">
-              {t.bookCta}
+            <button type="button" onClick={openCart} aria-label={t.form.cart} className="relative inline-flex items-center gap-2 rounded-full bg-brand p-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-dark md:px-4 md:py-2">
+              <ShoppingCart className="size-5 md:size-4" aria-hidden="true" />
+              <span className="hidden md:inline">{t.form.cart}</span>
+              {count > 0 && <span className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-ink px-1 text-xs font-bold leading-5 text-white md:static md:ml-0.5">{count}</span>}
             </button>
             <button
               type="button"
@@ -61,9 +63,6 @@ export function Header() {
             </nav>
             <div className="mt-4 flex flex-col gap-3">
               <LanguageSwitcher className="self-start" />
-              <button type="button" onClick={() => { setOpen(false); openOrder(); }} className="inline-flex items-center justify-center gap-2 rounded-full bg-brand px-4 py-3 font-semibold text-white">
-                {t.bookCta}
-              </button>
             </div>
           </div>
         )}

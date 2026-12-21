@@ -1,4 +1,4 @@
-import { inr, remaining } from "@/config/products";
+import { findColor, inr, remaining } from "@/config/products";
 import type { Order } from "@/config/orders";
 import { getProducts } from "@/lib/db";
 import type { NewOrder } from "@/lib/db";
@@ -19,7 +19,7 @@ export function parseOrder(body: unknown): (NewOrder & { idem: string }) | null 
   const rawItems = Array.isArray(b.items) ? b.items.slice(0, 10) : [];
   const items = rawItems.map((i) => {
     const r = (i ?? {}) as Record<string, unknown>;
-    return { slug: str(r.slug, 60), qty: Number(r.qty) };
+    return { slug: str(r.slug, 60), qty: Number(r.qty), color: str(r.color, 40) };
   });
   const ok =
     o.name && o.house && o.city && o.state && /^[\w-]{16,64}$/.test(idem) &&
@@ -27,13 +27,17 @@ export function parseOrder(body: unknown): (NewOrder & { idem: string }) | null 
     /^[1-9]\d{5}$/.test(o.pin) &&
     (!o.email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.email)) &&
     items.length > 0 &&
-    items.every((i) => products.some((p) => p.slug === i.slug) && Number.isInteger(i.qty) && i.qty >= 1 && i.qty <= 50);
+    items.every((i) => {
+      const p = products.find((x) => x.slug === i.slug);
+      // A product with colours needs one of its own colours. Without colours, any colour sent is ignored.
+      return p && Number.isInteger(i.qty) && i.qty >= 1 && i.qty <= 50 && (!p.colors.length || findColor(p, i.color));
+    });
   return ok ? { ...o, items, idem } : null;
 }
 
 /** Plain-text summary for the admin notification. */
 export function formatOrder(o: Order) {
-  const lines = o.items.map((i) => `- ${i.name} x ${i.qty} = ${inr(i.price * i.qty)} (advance ${inr(i.advance * i.qty)}, remaining ${inr(remaining(i) * i.qty)})`);
+  const lines = o.items.map((i) => `- ${i.name}${i.color ? ` (${i.color})` : ""} x ${i.qty} = ${inr(i.price * i.qty)} (advance ${inr(i.advance * i.qty)}, remaining ${inr(remaining(i) * i.qty)})`);
   const address = [o.house, o.landmark ? `Landmark: ${o.landmark}` : "", o.street, o.city, o.district ? `Dist. ${o.district}` : "", o.state, `PIN ${o.pin}`].filter(Boolean).join(", ");
   return [
     `Payment receipt received for order ${o.id}`,

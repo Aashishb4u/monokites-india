@@ -9,7 +9,7 @@ type P = { slug: string; name: string };
 export function LinkMaker({ products, base }: { products: P[]; base: string }) {
   const [qty, setQty] = useState<Record<string, number>>({});
   const [copied, setCopied] = useState(false);
-  const items = products.filter((p) => qty[p.slug] > 0).map((p) => ({ slug: p.slug, qty: qty[p.slug] }));
+  const items = products.filter((p) => qty[p.slug] > 0).map((p) => ({ slug: p.slug, qty: qty[p.slug], color: "" }));
   const url = buildCheckoutUrl(base, items);
   return (
     <div className="max-w-xl space-y-4 rounded-2xl border border-neutral-200 bg-white p-5">

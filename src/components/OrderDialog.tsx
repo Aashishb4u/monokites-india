@@ -6,10 +6,22 @@ import { useLang } from "./LanguageProvider";
 import { OrderForm, type Line } from "./OrderForm";
 import { useProducts } from "./ProductsProvider";
 
-const OrderContext = createContext<(slug?: string, qty?: number) => void>(() => {});
-export const useOrder = () => useContext(OrderContext);
+const KEY = "mk-cart";
+const MAX_LINES = 10;
+const MAX_QTY = 50;
 
-/** Popup checkout opened from "Purchase" buttons. The /checkout page shows the same form. */
+type Cart = {
+  lines: Line[];
+  count: number;
+  /** Add a product (same product + colour adds up). Does not open the cart. */
+  add: (slug: string, qty?: number, color?: string) => void;
+  /** Open the checkout dialog with the cart. */
+  open: () => void;
+};
+const CartContext = createContext<Cart>({ lines: [], count: 0, add: () => {}, open: () => {} });
+export const useCart = () => useContext(CartContext);
+
+/** Cart kept in localStorage; checkout popup opened from the cart button. The /checkout page shows the same form. */
 export function OrderProvider({ children }: { children: React.ReactNode }) {
   const { t } = useLang();
   const products = useProducts();
@@ -17,11 +29,28 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
   const [lines, setLines] = useState<Line[]>([]);
   const [formKey, setFormKey] = useState(0);
 
-  const open = useCallback((slug?: string, qty = 1) => {
-    setLines([{ slug: slug ?? products[0]?.slug ?? "", qty }]);
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY) ?? "[]") as Line[];
+      if (Array.isArray(saved)) setLines(saved.filter((l) => products.some((p) => p.slug === l.slug)).slice(0, MAX_LINES));
+    } catch {}
+  }, [products]);
+
+  const save = useCallback((next: Line[]) => {
+    setLines(next);
+    try { localStorage.setItem(KEY, JSON.stringify(next)); } catch {}
+  }, []);
+
+  const add = useCallback((slug: string, qty = 1, color = "") => {
+    const seen = lines.find((l) => l.slug === slug && l.color === color);
+    if (seen) return save(lines.map((l) => (l === seen ? { ...l, qty: Math.min(MAX_QTY, l.qty + qty) } : l)));
+    if (lines.length < MAX_LINES) save([...lines, { slug, qty, color }]);
+  }, [lines, save]);
+
+  const open = useCallback(() => {
     setFormKey((k) => k + 1);
     ref.current?.showModal();
-  }, [products]);
+  }, []);
 
   useEffect(() => {
     const d = ref.current;
@@ -31,8 +60,9 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
     return () => d.removeEventListener("click", onClick);
   }, []);
 
+  const count = lines.reduce((a, l) => a + l.qty, 0);
   return (
-    <OrderContext.Provider value={open}>
+    <CartContext.Provider value={{ lines, count, add, open }}>
       {children}
       <dialog ref={ref} aria-labelledby="order-title" className="m-auto w-[min(42rem,calc(100vw-1.5rem))] rounded-2xl p-0 backdrop:bg-black/60">
         <div className="max-h-[90vh] overflow-y-auto p-5 sm:p-7">
@@ -42,9 +72,9 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
               <X className="size-5" />
             </button>
           </div>
-          <OrderForm key={formKey} initialLines={lines} onDone={() => ref.current?.close()} />
+          <OrderForm key={formKey} initialLines={lines} onLinesChange={save} onDone={() => { save([]); ref.current?.close(); }} />
         </div>
       </dialog>
-    </OrderContext.Provider>
+    </CartContext.Provider>
   );
 }
