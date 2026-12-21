@@ -5,6 +5,8 @@ import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { OrderProvider } from "@/components/OrderDialog";
+import { ProductsProvider } from "@/components/ProductsProvider";
+import { getProducts } from "@/lib/db";
 import { site } from "@/config/site";
 import "./globals.css";
 
@@ -24,7 +26,7 @@ export const metadata: Metadata = {
     title: "Monokite India | Original Products, Delivered to Your Home",
     description,
     images: [{ url: "/hero/hero-1.jpg", width: 1920, height: 1280, alt: "Kite festival" }],
-    locale: "en_IN",
+    locale: "hi_IN",
   },
   twitter: {
     card: "summary_large_image",
@@ -50,18 +52,24 @@ const orgJsonLd = {
 
 export const viewport: Viewport = { themeColor: "#da2118" };
 
+// Products live in the database and change from /admin, so pages render per request.
+export const dynamic = "force-dynamic";
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const products = getProducts();
   return (
     <html lang="hi" className={`${poppins.variable} ${devanagari.variable}`}>
       <body className="antialiased">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }} />
         <LanguageProvider>
+          <ProductsProvider products={products}>
           <OrderProvider>
           <Header />
           <main>{children}</main>
           <Footer />
           <FloatingActions />
           </OrderProvider>
+          </ProductsProvider>
         </LanguageProvider>
       </body>
     </html>

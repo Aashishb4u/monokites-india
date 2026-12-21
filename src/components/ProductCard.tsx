@@ -4,43 +4,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { Truck } from "lucide-react";
 import { inr, remaining, type Product } from "@/config/products";
-import { site } from "@/config/site";
-import { BrandIcon } from "./BrandIcon";
 import { useLang } from "./LanguageProvider";
 import { useOrder } from "./OrderDialog";
 
-export function BookButtons({ className = "" }: { className?: string }) {
+export function ProductImage({ product, sizes, src = product.image }: { product: Product; sizes: string; src?: string }) {
   const { t } = useLang();
-  return (
-    <div className={`flex flex-col gap-2.5 ${className}`}>
-      <a
-        href={site.instagramDm}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-flex items-center justify-center gap-2 rounded-full bg-brand px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-brand-dark"
-      >
-        <BrandIcon name="instagram" className="size-4" />
-        {t.products.book}
-      </a>
-      {site.telegram && (
-        <a
-          href={site.telegram}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center justify-center gap-2 rounded-full border-2 border-[#26A5E4] px-4 py-2 text-sm font-bold text-[#1a8cc4] transition-colors hover:bg-[#26A5E4] hover:text-white"
-        >
-          <BrandIcon name="telegram" className="size-4" />
-          {t.products.bookTelegram}
-        </a>
-      )}
-    </div>
-  );
-}
-
-export function ProductImage({ product, sizes }: { product: Product; sizes: string }) {
-  const { t } = useLang();
-  if (product.image) {
-    return <Image src={product.image} alt={product.name} fill sizes={sizes} className="object-contain p-4" />;
+  if (src) {
+    return <Image src={src} alt={product.name} fill sizes={sizes} className="object-contain p-4" />;
   }
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-white p-6 ring-1 ring-inset ring-neutral-200">
@@ -63,6 +33,7 @@ export function ProductCard({ product }: { product: Product }) {
         </span>
       </Link>
       <div className="flex flex-1 flex-col p-5">
+        {product.category && <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">{product.category}</p>}
         <h3 className="text-lg font-bold text-ink">{product.name}</h3>
         <p className="mt-1 text-3xl font-extrabold text-brand" data-testid="price">{inr(product.price)}</p>
         <dl className="mt-3 space-y-1.5 text-sm">

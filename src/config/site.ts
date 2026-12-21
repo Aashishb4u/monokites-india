@@ -8,6 +8,8 @@ export const site = {
     // Supplied as "899938885" (9 digits). Confirm the full 10-digit number.
     phone: "899938885",
   },
+  // Default payment QR. An image uploaded in /admin (Payment settings) replaces it.
+  upiQr: "/brand/upi-qr.jpg",
   instagram: "https://www.instagram.com/monokiteindiaofficial/",
   // Instagram DM link used for bookings.
   instagramDm: "https://ig.me/m/monokiteindiaofficial",

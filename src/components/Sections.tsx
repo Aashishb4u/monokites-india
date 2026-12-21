@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { ChevronDown, Mail, Phone, ShieldCheck, Truck, Tag, PackageCheck, Wallet, HandCoins, User } from "lucide-react";
-import { products } from "@/config/products";
+import { useProducts } from "./ProductsProvider";
 import { site } from "@/config/site";
 import { BrandIcon } from "./BrandIcon";
 import { useLang } from "./LanguageProvider";
@@ -20,6 +20,7 @@ function Heading({ title, sub }: { title: string; sub?: string }) {
 
 export function ProductsSection() {
   const { t } = useLang();
+  const products = useProducts();
   return (
     <section id="products" className="scroll-mt-20 bg-white py-16 sm:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">

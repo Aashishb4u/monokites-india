@@ -1,0 +1,111 @@
+import { inr } from "@/config/products";
+import type { Order, OrderStatus } from "@/config/orders";
+import { approveOrderAction, rejectOrderAction } from "./actions";
+import { ConfirmButton } from "./ConfirmButton";
+
+const LABEL: Record<OrderStatus, string> = {
+  pending_payment: "Pending payment",
+  awaiting_verification: "Awaiting verification",
+  payment_received: "Payment received",
+  payment_rejected: "Payment rejected",
+};
+const COLOR: Record<OrderStatus, string> = {
+  pending_payment: "bg-amber-100 text-amber-800",
+  awaiting_verification: "bg-blue-100 text-blue-800",
+  payment_received: "bg-green-100 text-green-800",
+  payment_rejected: "bg-red-100 text-red-800",
+};
+const ORDER: OrderStatus[] = ["awaiting_verification", "pending_payment", "payment_rejected", "payment_received"];
+
+export function OrdersPanel({ orders }: { orders: Order[] }) {
+  if (orders.length === 0) return <p className="mt-6 text-neutral-600">No orders yet.</p>;
+  const sorted = [...orders].sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status));
+  return (
+    <div className="mt-6 space-y-3">
+      {sorted.map((o) => (
+        <details key={o.id} open={o.status === "awaiting_verification"} className="rounded-2xl border border-neutral-200 bg-white p-5">
+          <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 font-bold text-ink">
+            {o.id}
+            <span className={`rounded-full px-2.5 py-0.5 text-xs ${COLOR[o.status]}`}>{LABEL[o.status]}</span>
+            <span className="font-normal text-neutral-500">{o.name} · {inr(o.amountDue)} · {new Date(o.createdAt).toLocaleString("en-IN")}</span>
+          </summary>
+          <div className="mt-4 grid gap-5 text-sm sm:grid-cols-2">
+            <div className="space-y-1">
+              <p className="font-bold text-ink">Customer</p>
+              <p>{o.name}</p>
+              <p><a href={`tel:${o.phone}`} className="text-brand">{o.phone}</a>{o.email && ` · ${o.email}`}</p>
+              <p>{[o.house, o.landmark, o.street, o.city, o.district, o.state, o.pin].filter(Boolean).join(", ")}</p>
+            </div>
+            <div className="space-y-1">
+              <p className="font-bold text-ink">Order</p>
+              {o.items.map((i) => <p key={i.slug}>{i.name} × {i.qty} = {inr(i.price * i.qty)}</p>)}
+              <p>Total {inr(o.total)} · <b>Payment to verify: {inr(o.amountDue)}</b> · Remaining on delivery {inr(o.total - o.amountDue)}</p>
+              <p>UPI reference: <b>{o.txnId || "not given"}</b></p>
+            </div>
+          </div>
+          {o.receipt && (
+            <div className="mt-4 grid gap-4 sm:grid-cols-[auto_1fr]">
+              <a href={`/admin/receipt/${o.receipt}`} target="_blank" rel="noopener noreferrer" className="block w-fit">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/admin/receipt/${o.receipt}`} alt="Payment receipt" className="max-h-72 rounded-lg border border-neutral-200" />
+              </a>
+              <Reading o={o} orders={orders} />
+            </div>
+          )}
+          {o.status === "payment_rejected" && <p className="mt-3 text-sm text-red-700">Rejected: {o.rejectReason}</p>}
+          {o.status === "awaiting_verification" && (
+            <div className="mt-4 space-y-3">
+              <form key={`${o.id}-${o.ocrState}`} action={approveOrderAction} className="flex flex-wrap items-end gap-3">
+                <input type="hidden" name="id" value={o.id} />
+                <label className="text-xs font-semibold text-ink">Verified amount (₹)
+                  <input name="amount" type="number" min={0} defaultValue={o.receiptAmount ?? ""} className="mt-1 block w-28 rounded-lg border border-neutral-300 px-3 py-2 text-sm font-normal" />
+                </label>
+                <label className="text-xs font-semibold text-ink">Verified reference
+                  <input name="ref" maxLength={40} defaultValue={o.receiptRef || o.txnId} className="mt-1 block w-48 rounded-lg border border-neutral-300 px-3 py-2 text-sm font-normal" />
+                </label>
+                <ConfirmButton message={`Approve ${inr(o.amountDue)} for ${o.id}? The customer will see Payment Received.${o.receiptAmount !== null && o.receiptAmount !== o.amountDue ? `\n\nWarning: the receipt amount (${inr(o.receiptAmount)}) differs from the expected amount.` : ""}`} className="rounded-full bg-green-600 px-5 py-2.5 font-bold text-white hover:bg-green-700">
+                  Approve payment
+                </ConfirmButton>
+              </form>
+              <form action={rejectOrderAction} className="flex flex-wrap items-end gap-2">
+                <input type="hidden" name="id" value={o.id} />
+                <input name="reason" required maxLength={300} placeholder="Reason shown to customer" className="w-64 rounded-lg border border-neutral-300 px-3 py-2" />
+                <button className="rounded-full bg-red-600 px-5 py-2.5 font-bold text-white hover:bg-red-700">Reject payment</button>
+              </form>
+            </div>
+          )}
+        </details>
+      ))}
+    </div>
+  );
+}
+
+/** What the reader found in the screenshot, next to what the order expects. Hints only: the admin decides. */
+function Reading({ o, orders }: { o: Order; orders: Order[] }) {
+  if (o.ocrState === "pending") return <p className="text-sm text-neutral-600">Reading receipt…</p>;
+  const ref = o.receiptRef;
+  const dup = ref ? orders.find((x) => x.id !== o.id && x.status !== "payment_rejected" && (x.receiptRef === ref || x.txnId === ref)) : undefined;
+  const warn: string[] = [];
+  if (o.ocrState === "failed") warn.push("The receipt could not be read automatically. Check the image yourself.");
+  else {
+    if (o.receiptAmount === null) warn.push("Amount not found on the receipt.");
+    else if (o.receiptAmount !== o.amountDue) warn.push(`Amount ${inr(o.receiptAmount)} differs from the expected ${inr(o.amountDue)}.`);
+    if (o.receiptStatus && o.receiptStatus !== "Success") warn.push(`Receipt status is ${o.receiptStatus}.`);
+    if (ref && o.txnId && ref !== o.txnId) warn.push(`Reference differs from the one the customer typed (${o.txnId}).`);
+  }
+  if (dup) warn.push(`This reference is also on order ${dup.id}.`);
+  const row = (k: string, v: string) => <div className="flex justify-between gap-3"><dt className="text-neutral-600">{k}</dt><dd className="font-semibold text-ink">{v || "—"}</dd></div>;
+  return (
+    <div className="rounded-xl bg-neutral-50 p-4 text-sm">
+      <p className="font-bold text-ink">{o.status === "payment_received" ? "Verified details" : "Read from receipt"} <span className="font-normal text-neutral-500">{o.status === "payment_received" ? "" : "(automatic, can be wrong)"}</span></p>
+      <dl className="mt-2 space-y-1">
+        {row("Amount paid", o.receiptAmount === null ? "" : inr(o.receiptAmount))}
+        {row("Expected", inr(o.amountDue))}
+        {row("UPI reference", ref)}
+        {row("Date and time", o.receiptPaidAt)}
+        {row("Status", o.receiptStatus)}
+      </dl>
+      {warn.length > 0 && <ul className="mt-3 list-disc space-y-1 pl-5 font-semibold text-red-700">{warn.map((w) => <li key={w}>{w}</li>)}</ul>}
+    </div>
+  );
+}

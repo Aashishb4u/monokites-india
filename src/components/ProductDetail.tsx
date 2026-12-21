@@ -1,34 +1,74 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Truck } from "lucide-react";
+import Image from "next/image";
+import { useState } from "react";
+import { ChevronLeft, ChevronRight, Minus, Plus, Truck } from "lucide-react";
 import { inr, remaining, type Product } from "@/config/products";
 import { useLang } from "./LanguageProvider";
 import { useOrder } from "./OrderDialog";
-import { BookButtons, ProductImage } from "./ProductCard";
+import { ProductImage } from "./ProductCard";
+
+function Gallery({ product }: { product: Product }) {
+  const imgs = product.images?.length ? product.images : product.image ? [product.image] : [];
+  const [i, setI] = useState(0);
+  const go = (d: number) => setI((i + d + imgs.length) % imgs.length);
+  const arrow = "absolute top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-2 text-ink shadow hover:bg-white";
+  return (
+    <div>
+      <div className="relative aspect-square overflow-hidden rounded-2xl bg-neutral-100">
+        <ProductImage product={product} sizes="(min-width:768px) 50vw, 100vw" src={imgs[i]} />
+        {imgs.length > 1 && (
+          <>
+            <button type="button" onClick={() => go(-1)} aria-label="Previous image" className={`${arrow} left-3`}><ChevronLeft className="size-5" /></button>
+            <button type="button" onClick={() => go(1)} aria-label="Next image" className={`${arrow} right-3`}><ChevronRight className="size-5" /></button>
+          </>
+        )}
+      </div>
+      {imgs.length > 1 && (
+        <ul className="mt-3 grid grid-cols-4 gap-3">
+          {imgs.slice(0, 4).map((src, n) => (
+            <li key={src}>
+              <button type="button" onClick={() => setI(n)} aria-label={`Image ${n + 1}`} aria-current={n === i} className={`relative block aspect-square w-full overflow-hidden rounded-xl bg-neutral-100 ring-2 ${n === i ? "ring-brand" : "ring-transparent hover:ring-neutral-300"}`}>
+                <Image src={src} alt="" fill sizes="120px" className="object-contain p-1" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 export function ProductDetail({ product }: { product: Product }) {
   const { t } = useLang();
   const openOrder = useOrder();
+  const [qty, setQty] = useState(1);
+  const clamp = (n: number) => Math.max(1, Math.min(50, n || 1));
   const rows = [
-    [t.products.price, inr(product.price)],
-    [t.products.advance, inr(product.advance)],
-    [t.products.remaining, inr(remaining(product))],
+    [t.products.price, inr(product.price * qty)],
+    [t.products.advance, inr(product.advance * qty)],
+    [t.products.remaining, inr(remaining(product) * qty)],
   ];
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <Link href="/#products" className="inline-flex items-center gap-2 text-sm font-semibold text-ink hover:text-brand">
-        <ArrowLeft className="size-4" aria-hidden="true" /> {t.products.back}
-      </Link>
+      <nav aria-label="Breadcrumb" className="text-sm text-neutral-600">
+        <ol className="flex flex-wrap items-center gap-2">
+          <li><Link href="/" className="hover:text-brand">{t.nav.home}</Link></li>
+          <li aria-hidden="true">/</li>
+          <li><Link href="/#products" className="hover:text-brand">{t.nav.products}</Link></li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page" className="font-semibold text-ink">{product.name}</li>
+        </ol>
+      </nav>
       <div className="mt-6 grid gap-10 md:grid-cols-2">
-        <div className="relative aspect-square overflow-hidden rounded-2xl bg-neutral-100">
-          <ProductImage product={product} sizes="(min-width:768px) 50vw, 100vw" />
-        </div>
+        <Gallery product={product} />
         <div>
           <span className="inline-flex items-center gap-1 rounded-full bg-ink px-3 py-1 text-xs font-semibold text-white">
             <Truck className="size-3.5" aria-hidden="true" /> {t.products.delivery}
           </span>
-          <h1 className="mt-3 text-3xl font-extrabold text-ink sm:text-4xl">{product.name}</h1>
+          {product.category && <p className="mt-3 text-sm font-semibold uppercase tracking-wide text-neutral-500">{product.category}</p>}
+          <h1 className="mt-1 text-3xl font-extrabold text-ink sm:text-4xl">{product.name}</h1>
           <p className="mt-2 text-4xl font-extrabold text-brand">{inr(product.price)}</p>
           <dl className="mt-6 divide-y divide-neutral-200 rounded-2xl border border-neutral-200">
             {rows.map(([k, v]) => (
@@ -38,10 +78,18 @@ export function ProductDetail({ product }: { product: Product }) {
               </div>
             ))}
           </dl>
-          <button type="button" onClick={() => openOrder(product.slug)} className="mt-6 w-full rounded-full bg-brand px-6 py-3.5 font-bold text-white transition-colors hover:bg-brand-dark">
+          <div className="mt-6 flex items-center justify-between gap-4">
+            <span className="font-semibold text-ink">{t.form.qty}</span>
+            <div className="inline-flex items-center rounded-full border border-neutral-300">
+              <button type="button" onClick={() => setQty(clamp(qty - 1))} aria-label="−" className="p-3 text-ink hover:text-brand"><Minus className="size-4" /></button>
+              <input type="number" min={1} max={50} value={qty} onChange={(e) => setQty(clamp(Number(e.target.value)))} aria-label={t.form.qty} className="w-12 bg-transparent text-center font-bold text-ink [appearance:textfield] focus:outline-none [&::-webkit-inner-spin-button]:appearance-none" />
+              <button type="button" onClick={() => setQty(clamp(qty + 1))} aria-label="+" className="p-3 text-ink hover:text-brand"><Plus className="size-4" /></button>
+            </div>
+          </div>
+          <button type="button" onClick={() => openOrder(product.slug, qty)} className="mt-4 w-full rounded-full bg-brand px-6 py-3.5 font-bold text-white transition-colors hover:bg-brand-dark">
             {t.products.purchase}
           </button>
-          <BookButtons className="mt-3" />
+          {product.description && <p className="mt-6 whitespace-pre-line text-neutral-700">{product.description}</p>}
           <div className="mt-8 rounded-2xl bg-neutral-50 p-5">
             <h2 className="font-bold text-ink">{t.products.bookingTitle}</h2>
             <p className="mt-1.5 text-neutral-700">{t.products.bookingText}</p>
