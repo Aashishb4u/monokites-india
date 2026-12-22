@@ -14,11 +14,11 @@ import { SettingsForm } from "./SettingsForm";
 
 export const metadata: Metadata = { title: "Admin", robots: { index: false, follow: false } };
 
-export default async function AdminPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ tab?: string; status?: string; sort?: string }> }) {
   if (!(await isAdmin())) {
     return <div className="px-4 py-16"><LoginForm configured={authConfigured()} /></div>;
   }
-  const wanted = (await searchParams).tab;
+  const { tab: wanted, status, sort } = await searchParams;
   const tab = wanted === "products" || wanted === "settings" || wanted === "link" || wanted === "deleted" ? wanted : "orders";
   const orders = listOrders();
   const deletedCount = orders.filter((o) => o.deletedAt).length;
@@ -44,7 +44,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       {tab === "orders" && (
         <>
           {orders.some((o) => o.ocrState === "pending") && <AutoRefresh />}
-          <OrdersPanel orders={orders} />
+          <OrdersPanel orders={orders} status={status} sort={sort} />
         </>
       )}
       {tab === "deleted" && <OrdersPanel orders={orders} deleted />}
