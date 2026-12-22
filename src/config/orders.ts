@@ -25,4 +25,6 @@ export type Order = {
   receiptRef: string;
   receiptPaidAt: string;
   receiptStatus: string;
+  /** When the admin deleted the order ("" = not deleted). Deleted orders are kept, never removed. */
+  deletedAt: string;
 };

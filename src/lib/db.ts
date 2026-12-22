@@ -12,7 +12,7 @@ export const UPLOAD_DIR = path.join(DATA_DIR, "uploads");
 export const RECEIPT_DIR = path.join(DATA_DIR, "receipts");
 
 // Bump when the schema below changes: dev hot reload keeps the old connection alive and would skip the new tables.
-const SCHEMA_VERSION = 7;
+const SCHEMA_VERSION = 8;
 const g = globalThis as unknown as { __monokiteDb?: { v: number; db: DatabaseSync } };
 
 function open() {
@@ -41,7 +41,7 @@ function open() {
     db.exec("ALTER TABLE products ADD COLUMN colors TEXT NOT NULL DEFAULT '[]'");
   }
   const cols = (db.prepare("PRAGMA table_info(orders)").all() as { name: string }[]).map((c) => c.name);
-  for (const [name, def] of [["ocr_state", "TEXT NOT NULL DEFAULT ''"], ["receipt_amount", "INTEGER"], ["receipt_ref", "TEXT NOT NULL DEFAULT ''"], ["receipt_paid_at", "TEXT NOT NULL DEFAULT ''"], ["receipt_status", "TEXT NOT NULL DEFAULT ''"]]) {
+  for (const [name, def] of [["ocr_state", "TEXT NOT NULL DEFAULT ''"], ["receipt_amount", "INTEGER"], ["receipt_ref", "TEXT NOT NULL DEFAULT ''"], ["receipt_paid_at", "TEXT NOT NULL DEFAULT ''"], ["receipt_status", "TEXT NOT NULL DEFAULT ''"], ["deleted_at", "TEXT NOT NULL DEFAULT ''"]]) {
     if (!cols.includes(name)) db.exec(`ALTER TABLE orders ADD COLUMN ${name} ${def}`);
   }
   if ((db.prepare("SELECT COUNT(*) AS c FROM products").get() as { c: number }).c === 0) {
@@ -111,12 +111,14 @@ type OrderRow = {
   city: string; district: string; state: string; pin: string; items: string; total: number; amount_due: number;
   status: OrderStatus; txn_id: string; receipt: string; reject_reason: string;
   ocr_state: Order["ocrState"]; receipt_amount: number | null; receipt_ref: string; receipt_paid_at: string; receipt_status: string;
+  deleted_at: string;
 };
 const toOrder = (r: OrderRow): Order => ({
   id: r.id, createdAt: r.created_at, name: r.name, phone: r.phone, email: r.email, house: r.house, landmark: r.landmark,
   street: r.street, city: r.city, district: r.district, state: r.state, pin: r.pin, items: JSON.parse(r.items) as OrderItem[],
   total: r.total, amountDue: r.amount_due, status: r.status, txnId: r.txn_id, receipt: r.receipt, rejectReason: r.reject_reason,
   ocrState: r.ocr_state, receiptAmount: r.receipt_amount, receiptRef: r.receipt_ref, receiptPaidAt: r.receipt_paid_at, receiptStatus: r.receipt_status,
+  deletedAt: r.deleted_at,
 });
 
 export type NewOrder = Pick<Order, "name" | "phone" | "email" | "house" | "landmark" | "street" | "city" | "district" | "state" | "pin"> & {
@@ -159,7 +161,7 @@ export const txnInUse = (txn: string, exceptId: string) =>
 
 /** Only an unpaid or rejected order accepts a receipt. It then waits for the admin: never auto-paid. */
 export function submitReceipt(id: string, receipt: string, txnId: string) {
-  const r = open().prepare("UPDATE orders SET receipt=?, txn_id=?, status='awaiting_verification', reject_reason='', ocr_state='pending', receipt_amount=NULL, receipt_ref='', receipt_paid_at='', receipt_status='' WHERE id=? AND status IN ('pending_payment','payment_rejected')").run(receipt, txnId, id);
+  const r = open().prepare("UPDATE orders SET receipt=?, txn_id=?, status='awaiting_verification', reject_reason='', ocr_state='pending', receipt_amount=NULL, receipt_ref='', receipt_paid_at='', receipt_status='' WHERE id=? AND deleted_at='' AND status IN ('pending_payment','payment_rejected')").run(receipt, txnId, id);
   return Number(r.changes) === 1;
 }
 
@@ -167,11 +169,15 @@ export function submitReceipt(id: string, receipt: string, txnId: string) {
 export function decideOrder(id: string, approve: boolean, reason = "", verified?: { amount: number | null; ref: string }) {
   const db = open();
   // The admin may correct what the reader got wrong. These become the verified values.
-  if (approve && verified) db.prepare("UPDATE orders SET receipt_amount=?, receipt_ref=? WHERE id=? AND status='awaiting_verification'").run(verified.amount, verified.ref, id);
-  const r = db.prepare("UPDATE orders SET status=?, reject_reason=? WHERE id=? AND status='awaiting_verification'")
+  if (approve && verified) db.prepare("UPDATE orders SET receipt_amount=?, receipt_ref=? WHERE id=? AND deleted_at='' AND status='awaiting_verification'").run(verified.amount, verified.ref, id);
+  const r = db.prepare("UPDATE orders SET status=?, reject_reason=? WHERE id=? AND deleted_at='' AND status='awaiting_verification'")
     .run(approve ? "payment_received" : "payment_rejected", approve ? "" : reason, id);
   return Number(r.changes) === 1;
 }
+
+/** Soft delete: the row and its receipt stay, the order only moves to the admin's Deleted Orders list. */
+export const deleteOrder = (id: string) =>
+  void open().prepare("UPDATE orders SET deleted_at=? WHERE id=? AND deleted_at=''").run(new Date().toISOString(), id);
 
 /** Stores what the reader found. Ignored if the customer has since uploaded a different receipt. */
 export function saveReceiptReading(id: string, receipt: string, r: { amount: number | null; ref: string; paidAt: string; status: string } | null) {

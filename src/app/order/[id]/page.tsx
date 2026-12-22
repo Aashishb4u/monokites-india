@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Your order", robots: { index: false,
 export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const order = /^MK-[A-Z0-9]{8}$/.test(id) ? getOrder(id) : undefined;
-  if (!order) notFound();
+  if (!order || order.deletedAt) notFound();
   // Receipt file name and admin-only fields stay on the server.
   const safe = { ...order, receipt: undefined };
   return <OrderView order={safe} qr={getSetting("upi_qr") || site.upiQr} upiId={getSetting("upi_id")} payee={getSetting("upi_name")} />;

@@ -1,6 +1,6 @@
 import { inr } from "@/config/products";
 import type { Order, OrderStatus } from "@/config/orders";
-import { approveOrderAction, rejectOrderAction } from "./actions";
+import { approveOrderAction, deleteOrderAction, rejectOrderAction } from "./actions";
 import { ConfirmButton } from "./ConfirmButton";
 import { ColorDot } from "@/components/ColorPicker";
 import { CopyAddressButton, PhoneButtons } from "./PhoneButtons";
@@ -19,18 +19,24 @@ const COLOR: Record<OrderStatus, string> = {
 };
 const ORDER: OrderStatus[] = ["awaiting_verification", "pending_payment", "payment_rejected", "payment_received"];
 
-export function OrdersPanel({ orders }: { orders: Order[] }) {
-  if (orders.length === 0) return <p className="mt-6 text-neutral-600">No orders yet.</p>;
-  const sorted = [...orders].sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status));
+const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
+
+/** `orders` holds every order, so duplicate UPI references are also found on deleted ones. */
+export function OrdersPanel({ orders, deleted = false }: { orders: Order[]; deleted?: boolean }) {
+  const shown = orders.filter((o) => !!o.deletedAt === deleted);
+  if (shown.length === 0) return <p className="mt-6 text-neutral-600">{deleted ? "No deleted orders." : "No orders yet."}</p>;
+  const sorted = shown.sort(deleted
+    ? (a, b) => b.deletedAt.localeCompare(a.deletedAt)
+    : (a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status));
   return (
     <div className="mt-6 space-y-3">
       {sorted.map((o) => (
-        <details key={o.id} open={o.status === "awaiting_verification"} className="rounded-2xl border border-neutral-200 bg-white p-5">
+        <details key={o.id} open={!deleted && o.status === "awaiting_verification"} className="rounded-2xl border border-neutral-200 bg-white p-5">
           <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 font-bold text-ink">
             {o.id}
             <span className={`rounded-full px-2.5 py-0.5 text-xs ${COLOR[o.status]}`}>{LABEL[o.status]}</span>
             <PhoneButtons phone={o.phone} />
-            <span className="font-normal text-neutral-500">{o.name} · {inr(o.amountDue)} · {new Date(o.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</span>
+            <span className="font-normal text-neutral-500">{o.name} · {inr(o.amountDue)} · {when(o.createdAt)}{deleted && ` · Deleted ${when(o.deletedAt)}`}</span>
           </summary>
           <div className="mt-4 grid gap-5 text-sm sm:grid-cols-2">
             <div className="space-y-1">
@@ -56,7 +62,7 @@ export function OrdersPanel({ orders }: { orders: Order[] }) {
             </div>
           )}
           {o.status === "payment_rejected" && <p className="mt-3 text-sm text-red-700">Rejected: {o.rejectReason}</p>}
-          {o.status === "awaiting_verification" && (
+          {!deleted && o.status === "awaiting_verification" && (
             <div className="mt-4 space-y-3">
               <form key={`${o.id}-${o.ocrState}`} action={approveOrderAction} className="flex flex-wrap items-end gap-3">
                 <input type="hidden" name="id" value={o.id} />
@@ -76,6 +82,14 @@ export function OrdersPanel({ orders }: { orders: Order[] }) {
                 <button className="rounded-full bg-red-600 px-5 py-2.5 font-bold text-white hover:bg-red-700">Reject payment</button>
               </form>
             </div>
+          )}
+          {!deleted && (
+            <form action={deleteOrderAction} className="mt-4 flex justify-end">
+              <input type="hidden" name="id" value={o.id} />
+              <ConfirmButton message={`Delete ${o.id}? It moves to Deleted Orders, and the customer can no longer open it.`} className="rounded-full border border-red-600 px-4 py-2 text-sm font-bold text-red-700 hover:bg-red-50">
+                Delete order
+              </ConfirmButton>
+            </form>
           )}
         </details>
       ))}

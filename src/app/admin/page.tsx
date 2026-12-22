@@ -18,11 +18,14 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   if (!(await isAdmin())) {
     return <div className="px-4 py-16"><LoginForm configured={authConfigured()} /></div>;
   }
-  const tab = (await searchParams).tab === "products" ? "products" : (await searchParams).tab === "settings" ? "settings" : (await searchParams).tab === "link" ? "link" : "orders";
+  const wanted = (await searchParams).tab;
+  const tab = wanted === "products" || wanted === "settings" || wanted === "link" || wanted === "deleted" ? wanted : "orders";
   const orders = listOrders();
-  const toVerify = orders.filter((o) => o.status === "awaiting_verification").length;
+  const deletedCount = orders.filter((o) => o.deletedAt).length;
+  const toVerify = orders.filter((o) => !o.deletedAt && o.status === "awaiting_verification").length;
   const tabs = [
     { id: "orders", label: `Orders${toVerify ? ` (${toVerify} to verify)` : ""}`, href: "/admin" },
+    { id: "deleted", label: `Deleted Orders${deletedCount ? ` (${deletedCount})` : ""}`, href: "/admin?tab=deleted" },
     { id: "products", label: "Products", href: "/admin?tab=products" },
     { id: "link", label: "Checkout link", href: "/admin?tab=link" },
     { id: "settings", label: "Payment settings", href: "/admin?tab=settings" },
@@ -44,6 +47,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <OrdersPanel orders={orders} />
         </>
       )}
+      {tab === "deleted" && <OrdersPanel orders={orders} deleted />}
       {tab === "settings" && <div className="mt-6"><SettingsForm qr={getSetting("upi_qr") || site.upiQr} upiId={getSetting("upi_id")} upiName={getSetting("upi_name")} /></div>}
       {tab === "link" && <div className="mt-6"><LinkMaker products={getAllProducts().filter((p) => p.active).map((p) => ({ slug: p.slug, name: p.name }))} base={site.url} /></div>}
       {tab === "products" && <Products />}

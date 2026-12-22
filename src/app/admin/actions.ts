@@ -6,7 +6,7 @@ import path from "node:path";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { checkCredentials, endSession, isAdmin, loginBlocked, recordLoginFailure, startSession } from "@/lib/auth";
-import { decideOrder, deleteProduct, getAllProducts, hasProduct, saveProduct, setSetting, UPLOAD_DIR } from "@/lib/db";
+import { decideOrder, deleteOrder, deleteProduct, getAllProducts, hasProduct, saveProduct, setSetting, UPLOAD_DIR } from "@/lib/db";
 import type { Color } from "@/config/products";
 
 export type FormState = { error?: string; ok?: string };
@@ -108,6 +108,14 @@ export async function rejectOrderAction(fd: FormData) {
   const reason = text(fd.get("reason"), 300);
   if (!reason) return;
   decideOrder(id, false, reason);
+  revalidatePath("/admin");
+  revalidatePath(`/order/${id}`);
+}
+
+export async function deleteOrderAction(fd: FormData) {
+  if (!(await isAdmin())) return;
+  const id = text(fd.get("id"), 20);
+  deleteOrder(id);
   revalidatePath("/admin");
   revalidatePath(`/order/${id}`);
 }
