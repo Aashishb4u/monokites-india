@@ -9,6 +9,7 @@ import { inr, remaining } from "@/config/products";
 import { useLang } from "./LanguageProvider";
 import { useProducts } from "./ProductsProvider";
 import { ColorPicker } from "./ColorPicker";
+import { QtyWheel } from "./QtyWheel";
 
 export type Line = { slug: string; qty: number; color: string };
 type Status = "idle" | "sending" | "error" | "invalid";
@@ -87,7 +88,7 @@ export function OrderForm({ initialLines, onDone, onLinesChange }: { initialLine
         <p className="text-sm text-neutral-600">{f.intro}</p>
         {/* Honeypot: hidden from people, filled by bots. */}
         <input name="hp_trap" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
-        <fieldset className="space-y-3 rounded-xl bg-neutral-50 p-4">
+        <fieldset className="min-w-0 space-y-3 rounded-xl bg-neutral-50 p-2 sm:p-4">
           <legend className="px-1 text-sm font-bold text-ink">{f.items}</legend>
           {lines.length === 0 && <p className="text-sm text-neutral-600">{f.cartEmpty}</p>}
           {lines.map((l, i) => {
@@ -109,19 +110,17 @@ export function OrderForm({ initialLines, onDone, onLinesChange }: { initialLine
                 </button>
               )}
             </div>
-            <div className="mt-3 flex items-end gap-3">
-              <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-neutral-100 ring-1 ring-neutral-200">
-                {p?.image && <Image src={p.image} alt={p.name} fill sizes="64px" className="object-cover" />}
+            <div className="mt-3 flex items-center justify-between gap-3">
+              <div className="flex min-w-0 flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-4">
+                <div className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-neutral-100 ring-1 ring-neutral-200">
+                  {p?.image && <Image src={p.image} alt={p.name} fill sizes="80px" className="object-cover" />}
+                </div>
+                <p className="text-lg font-extrabold text-ink">{p ? inr(p.price * l.qty) : ""}</p>
               </div>
-              <label className="w-24 text-sm font-semibold text-ink">
-                {f.qty}<Req />
-                <input
-                  type="number" min={1} max={50} required value={l.qty}
-                  onChange={(e) => update(i, { qty: Math.max(1, Math.min(50, Number(e.target.value) || 1)) })}
-                  className={`${field} mt-1 font-normal`}
-                />
-              </label>
-              <p className="ml-auto pb-2.5 text-lg font-extrabold text-ink">{p ? inr(p.price * l.qty) : ""}</p>
+              <div className="shrink-0 text-center text-sm font-semibold text-ink">
+                <span aria-hidden="true">{f.qty}<Req /></span>
+                <div className="mt-1 font-normal"><QtyWheel value={l.qty} onChange={(qty) => update(i, { qty })} label={f.qty} /></div>
+              </div>
             </div>
             {p && p.colors.length > 0 && (
               <div className="mt-3">

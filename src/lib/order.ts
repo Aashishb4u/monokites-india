@@ -1,4 +1,4 @@
-import { findColor, inr, remaining } from "@/config/products";
+import { findColor, inr, MAX_QTY, remaining } from "@/config/products";
 import type { Order } from "@/config/orders";
 import { getProducts } from "@/lib/db";
 import type { NewOrder } from "@/lib/db";
@@ -30,7 +30,7 @@ export function parseOrder(body: unknown): (NewOrder & { idem: string }) | null 
     items.every((i) => {
       const p = products.find((x) => x.slug === i.slug);
       // A product with colours needs one of its own colours. Without colours, any colour sent is ignored.
-      return p && Number.isInteger(i.qty) && i.qty >= 1 && i.qty <= 50 && (!p.colors.length || findColor(p, i.color));
+      return p && Number.isInteger(i.qty) && i.qty >= 1 && i.qty <= MAX_QTY && (!p.colors.length || findColor(p, i.color));
     });
   return ok ? { ...o, items, idem } : null;
 }

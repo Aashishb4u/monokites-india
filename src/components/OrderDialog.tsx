@@ -5,10 +5,10 @@ import { X } from "lucide-react";
 import { useLang } from "./LanguageProvider";
 import { OrderForm, type Line } from "./OrderForm";
 import { useProducts } from "./ProductsProvider";
+import { MAX_QTY } from "@/config/products";
 
 const KEY = "mk-cart";
 const MAX_LINES = 10;
-const MAX_QTY = 50;
 
 type Cart = {
   lines: Line[];
@@ -65,7 +65,7 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
     <CartContext.Provider value={{ lines, count, add, open }}>
       {children}
       <dialog ref={ref} aria-labelledby="order-title" className="m-auto w-[min(42rem,calc(100vw-1.5rem))] rounded-2xl p-0 backdrop:bg-black/60">
-        <div className="max-h-[90vh] overflow-y-auto p-5 sm:p-7">
+        <div className="max-h-[90vh] overflow-y-auto p-3 sm:p-7">
           <div className="flex items-start justify-between gap-4">
             <h2 id="order-title" className="text-xl font-extrabold text-ink sm:text-2xl">{t.form.title}</h2>
             <button type="button" onClick={() => ref.current?.close()} aria-label={t.form.close} className="rounded-full p-1.5 hover:bg-neutral-100">

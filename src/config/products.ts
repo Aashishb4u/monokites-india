@@ -1,3 +1,6 @@
+/** Most of one product and colour in an order. */
+export const MAX_QTY = 100;
+
 export type Color = { name: string; hex: string };
 
 export type Product = {

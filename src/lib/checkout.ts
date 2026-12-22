@@ -1,8 +1,7 @@
-import { findColor, type Product } from "@/config/products";
+import { findColor, MAX_QTY, type Product } from "@/config/products";
 
 export type CheckoutItem = { slug: string; qty: number; color: string };
 
-const MAX_QTY = 50;
 const MAX_ITEMS = 10;
 
 type Params = Record<string, string | string[] | undefined>;

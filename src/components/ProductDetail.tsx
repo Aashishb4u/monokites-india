@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, Minus, Plus, Truck } from "lucide-react";
-import { inr, remaining, type Product } from "@/config/products";
+import { inr, MAX_QTY, remaining, type Product } from "@/config/products";
 import { useLang } from "./LanguageProvider";
 import { useCart } from "./OrderDialog";
 import { AddToCartButton } from "./AddToCartButton";
@@ -48,7 +48,7 @@ export function ProductDetail({ product }: { product: Product }) {
   const [qty, setQty] = useState(1);
   const [color, setColor] = useState("");
   const needColor = product.colors.length > 0 && !color;
-  const clamp = (n: number) => Math.max(1, Math.min(50, n || 1));
+  const clamp = (n: number) => Math.max(1, Math.min(MAX_QTY, n || 1));
   const rows = [
     [t.products.price, inr(product.price * qty)],
     [t.products.advance, inr(product.advance * qty)],
@@ -91,7 +91,7 @@ export function ProductDetail({ product }: { product: Product }) {
             <span className="font-semibold text-ink">{t.form.qty}</span>
             <div className="inline-flex items-center rounded-full border border-neutral-300">
               <button type="button" onClick={() => setQty(clamp(qty - 1))} aria-label="−" className="p-3 text-ink hover:text-brand"><Minus className="size-4" /></button>
-              <input type="number" min={1} max={50} value={qty} onChange={(e) => setQty(clamp(Number(e.target.value)))} aria-label={t.form.qty} className="w-12 bg-transparent text-center font-bold text-ink [appearance:textfield] focus:outline-none [&::-webkit-inner-spin-button]:appearance-none" />
+              <input type="number" min={1} max={MAX_QTY} value={qty} onChange={(e) => setQty(clamp(Number(e.target.value)))} aria-label={t.form.qty} className="w-12 bg-transparent text-center font-bold text-ink [appearance:textfield] focus:outline-none [&::-webkit-inner-spin-button]:appearance-none" />
               <button type="button" onClick={() => setQty(clamp(qty + 1))} aria-label="+" className="p-3 text-ink hover:text-brand"><Plus className="size-4" /></button>
             </div>
           </div>

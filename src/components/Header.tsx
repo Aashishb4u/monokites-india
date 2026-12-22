@@ -35,7 +35,7 @@ export function Header() {
             ))}
           </nav>
           <div className="flex items-center gap-3">
-            <LanguageSwitcher className="hidden sm:inline-flex" />
+            <LanguageSwitcher className="max-sm:hidden" />
             <button type="button" onClick={openCart} aria-label={t.form.cart} className="relative inline-flex items-center gap-2 rounded-full bg-brand p-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-dark md:px-4 md:py-2">
               <ShoppingCart className="size-5 md:size-4" aria-hidden="true" />
               <span className="hidden md:inline">{t.form.cart}</span>
