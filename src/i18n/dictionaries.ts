@@ -31,7 +31,7 @@ export type Dict = {
     total: string; advance: string; rest: string; submit: string; sending: string;
     error: string; invalid: string; close: string; state: string; color: string; pickColor: string; cart: string; cartEmpty: string;
   };
-  pay: { orderId: string; items: string; delivery: string; deliveryFree: string; total: string; payNow: string; rest: string; statusPending: string; statusAwaiting: string; statusReceived: string; statusRejected: string; scanTitle: string; scanText: string; payApp: string; upiId: string; copy: string; noQr: string; uploadTitle: string; receipt: string; txn: string; submit: string; submitting: string; awaiting: string; received: string; rejected: string; reason: string; resubmit: string; saveLink: string; errImage: string; errTxn: string; errGeneric: string; errTooBig: string; track: string; uploadBtn: string; uploadHint: string; replace: string; remove: string };
+  pay: { orderId: string; items: string; delivery: string; deliveryFree: string; total: string; payNow: string; rest: string; statusPending: string; statusAwaiting: string; statusReceived: string; statusRejected: string; scanTitle: string; scanText: string; payApp: string; downloadQr: string; upiId: string; copy: string; noQr: string; uploadTitle: string; receipt: string; txn: string; submit: string; submitting: string; awaiting: string; received: string; rejected: string; reason: string; resubmit: string; saveLink: string; errImage: string; errTxn: string; errGeneric: string; errTooBig: string; track: string; uploadBtn: string; uploadHint: string; replace: string; remove: string };
 };
 
 const hi: Dict = {
@@ -128,6 +128,7 @@ const hi: Dict = {
     scanTitle: "QR स्कैन करके पेमेंट करें",
     scanText: "किसी भी UPI ऐप से यह QR स्कैन करें और ठीक यही राशि भेजें:",
     payApp: "Pay with UPI app",
+    downloadQr: "Download QR",
     upiId: "UPI आईडी",
     copy: "Copy",
     noQr: "पेमेंट QR अभी सेट नहीं है। कृपया Instagram पर हमसे संपर्क करें।",
@@ -248,6 +249,7 @@ const en: Dict = {
     scanTitle: "Scan and pay",
     scanText: "Scan this QR with any UPI app and pay exactly:",
     payApp: "Pay with UPI app",
+    downloadQr: "Download QR",
     upiId: "UPI ID",
     copy: "Copy",
     noQr: "Payment QR is not set up yet. Please contact us on Instagram.",
@@ -368,6 +370,7 @@ const mr: Dict = {
     scanTitle: "QR स्कॅन करून पेमेंट करा",
     scanText: "कोणत्याही UPI अॅपने हा QR स्कॅन करा आणि नेमकी हीच रक्कम पाठवा:",
     payApp: "Pay with UPI app",
+    downloadQr: "Download QR",
     upiId: "UPI आयडी",
     copy: "Copy",
     noQr: "पेमेंट QR अजून सेट नाही. कृपया Instagram वर आमच्याशी संपर्क करा.",
