@@ -114,10 +114,12 @@ export async function rejectOrderAction(fd: FormData) {
 
 export async function completeOrderAction(fd: FormData) {
   if (!(await isAdmin())) return;
-  const id = text(fd.get("id"), 20);
-  completeOrder(id);
+  // One id from a row's Done button, many from "Done selected".
+  for (const id of fd.getAll("id").map((v) => text(v, 20))) {
+    completeOrder(id);
+    revalidatePath(`/order/${id}`);
+  }
   revalidatePath("/admin");
-  revalidatePath(`/order/${id}`);
 }
 
 export async function deleteOrderAction(fd: FormData) {

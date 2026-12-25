@@ -3,6 +3,7 @@ import { inr } from "@/config/products";
 import type { Order, OrderStatus } from "@/config/orders";
 import { approveOrderAction, completeOrderAction, deleteOrderAction, rejectOrderAction } from "./actions";
 import { ConfirmButton } from "./ConfirmButton";
+import { BULK_FORM, BulkDone } from "./BulkDone";
 import { ColorDot } from "@/components/ColorPicker";
 import { CopyAddressButton, PhoneButtons } from "./PhoneButtons";
 
@@ -78,10 +79,12 @@ export function OrdersPanel({ orders, deleted = false, status: wantedStatus, sor
     <>
       {!deleted && <Filters orders={shown} status={status} sort={sort} />}
       {sorted.length === 0 && <p className="mt-6 text-neutral-600">No orders with this status.</p>}
+      {!deleted && sorted.some((o) => o.status === "payment_received") && <BulkDone />}
       <div className="mt-6 space-y-3">
         {sorted.map((o) => (
           <details key={o.id} open={!deleted && o.status === "awaiting_verification"} className="rounded-2xl border border-neutral-200 bg-white p-5">
             <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 font-bold text-ink">
+              {!deleted && o.status === "payment_received" && <input type="checkbox" name="id" value={o.id} form={BULK_FORM} aria-label={`Select order ${o.id}`} className="size-4" />}
               {o.id}
               <span className={`rounded-full px-2.5 py-0.5 text-xs ${COLOR[o.status]}`}>{LABEL[o.status]}</span>
               <PhoneButtons phone={o.phone} />
