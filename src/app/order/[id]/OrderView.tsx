@@ -59,7 +59,8 @@ export function OrderView({ order, qr, upiId, payee }: Props) {
   const clear = () => { if (fileRef.current) fileRef.current.value = ""; pick(); };
   // React clears the form after every submit. Keep the chosen file in state so a failed attempt can be retried.
   const submit = (fd: FormData) => { if (file) fd.set("receipt", file); return action(fd); };
-  const s = order.status;
+  // "completed" is admin bookkeeping: the customer keeps seeing Payment Received.
+  const s = order.status === "completed" ? "payment_received" : order.status;
   const needsPayment = s === "pending_payment" || s === "payment_rejected";
   const label = { pending_payment: p.statusPending, awaiting_verification: p.statusAwaiting, payment_received: p.statusReceived, payment_rejected: p.statusRejected }[s];
   const err = { image: p.errImage, tooBig: p.errTooBig, txn: p.errTxn, generic: p.errGeneric }[state.error ?? "generic"];

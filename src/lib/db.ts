@@ -175,6 +175,10 @@ export function decideOrder(id: string, approve: boolean, reason = "", verified?
   return Number(r.changes) === 1;
 }
 
+/** Admin marks a paid order as done. */
+export const completeOrder = (id: string) =>
+  void open().prepare("UPDATE orders SET status='completed' WHERE id=? AND deleted_at='' AND status='payment_received'").run(id);
+
 /** Soft delete: the row and its receipt stay, the order only moves to the admin's Deleted Orders list. */
 export const deleteOrder = (id: string) =>
   void open().prepare("UPDATE orders SET deleted_at=? WHERE id=? AND deleted_at=''").run(new Date().toISOString(), id);

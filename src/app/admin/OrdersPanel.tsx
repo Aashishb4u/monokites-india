@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { inr } from "@/config/products";
 import type { Order, OrderStatus } from "@/config/orders";
-import { approveOrderAction, deleteOrderAction, rejectOrderAction } from "./actions";
+import { approveOrderAction, completeOrderAction, deleteOrderAction, rejectOrderAction } from "./actions";
 import { ConfirmButton } from "./ConfirmButton";
 import { ColorDot } from "@/components/ColorPicker";
 import { CopyAddressButton, PhoneButtons } from "./PhoneButtons";
@@ -11,14 +11,16 @@ const LABEL: Record<OrderStatus, string> = {
   awaiting_verification: "Awaiting verification",
   payment_received: "Payment received",
   payment_rejected: "Payment rejected",
+  completed: "Completed",
 };
 const COLOR: Record<OrderStatus, string> = {
   pending_payment: "bg-amber-100 text-amber-800",
   awaiting_verification: "bg-blue-100 text-blue-800",
   payment_received: "bg-green-100 text-green-800",
   payment_rejected: "bg-red-100 text-red-800",
+  completed: "bg-neutral-200 text-neutral-800",
 };
-const ORDER: OrderStatus[] = ["awaiting_verification", "pending_payment", "payment_rejected", "payment_received"];
+const ORDER: OrderStatus[] = ["awaiting_verification", "pending_payment", "payment_rejected", "payment_received", "completed"];
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
 
@@ -84,6 +86,14 @@ export function OrdersPanel({ orders, deleted = false, status: wantedStatus, sor
               <span className={`rounded-full px-2.5 py-0.5 text-xs ${COLOR[o.status]}`}>{LABEL[o.status]}</span>
               <PhoneButtons phone={o.phone} />
               <span className="font-normal text-neutral-500">{o.name} · {inr(o.amountDue)} · {when(o.createdAt)}{deleted && ` · Deleted ${when(o.deletedAt)}`}</span>
+              {!deleted && o.status === "payment_received" && (
+                <form action={completeOrderAction} className="ml-auto">
+                  <input type="hidden" name="id" value={o.id} />
+                  <ConfirmButton message={`Mark ${o.id} as completed?`} className="rounded-full bg-green-600 px-5 py-2 text-sm font-bold text-white hover:bg-green-700">
+                    Done
+                  </ConfirmButton>
+                </form>
+              )}
             </summary>
             <div className="mt-4 grid gap-5 text-sm sm:grid-cols-2">
               <div className="space-y-1">
@@ -162,7 +172,7 @@ function Reading({ o, orders }: { o: Order; orders: Order[] }) {
   const row = (k: string, v: string) => <div className="flex justify-between gap-3"><dt className="text-neutral-600">{k}</dt><dd className="font-semibold text-ink">{v || "—"}</dd></div>;
   return (
     <div className="rounded-xl bg-neutral-50 p-4 text-sm">
-      <p className="font-bold text-ink">{o.status === "payment_received" ? "Verified details" : "Read from receipt"} <span className="font-normal text-neutral-500">{o.status === "payment_received" ? "" : "(automatic, can be wrong)"}</span></p>
+      <p className="font-bold text-ink">{o.status === "payment_received" || o.status === "completed" ? "Verified details" : "Read from receipt"} <span className="font-normal text-neutral-500">{o.status === "payment_received" || o.status === "completed" ? "" : "(automatic, can be wrong)"}</span></p>
       <dl className="mt-2 space-y-1">
         {row("Amount paid", o.receiptAmount === null ? "" : inr(o.receiptAmount))}
         {row("Expected", inr(o.amountDue))}
