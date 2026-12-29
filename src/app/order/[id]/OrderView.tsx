@@ -127,7 +127,7 @@ export function OrderView({ order, qr, upiId, payee }: Props) {
                 <p className="mt-1 text-sm text-neutral-600">{p.scanText}</p>
                 <p className="mt-1 text-3xl font-extrabold text-brand">{inr(order.amountDue)}</p>
                 {/* unoptimized: recompressing a QR can make it harder to scan */}
-                <Image src={qr} alt="UPI QR" width={540} height={960} unoptimized className="mx-auto mt-3 h-auto w-full max-w-sm rounded-xl" />
+                <Image src={qr} alt="UPI QR" width={848} height={1205} unoptimized className="mx-auto mt-3 h-auto w-full max-w-sm rounded-xl" />
                 <a href={qr} download={`monokite-upi-qr.${qr.split(".").pop()}`} className="mt-3 inline-flex items-center gap-2 rounded-full border-2 border-ink px-5 py-2.5 text-sm font-bold text-ink hover:bg-ink hover:text-white">
                   <Download className="size-4" aria-hidden="true" /> {p.downloadQr}
                 </a>

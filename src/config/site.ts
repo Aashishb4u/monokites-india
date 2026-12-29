@@ -8,7 +8,7 @@ export const site = {
     phone: "7507665959",
   },
   // Default payment QR. An image uploaded in /admin (Payment settings) replaces it.
-  upiQr: "/brand/upi-qr.jpg",
+  upiQr: "/brand/upi-qr-v2.jpg",
   instagram: "https://www.instagram.com/monokiteindiaofficial/",
   // Instagram DM link used for bookings.
   instagramDm: "https://ig.me/m/monokiteindiaofficial",
