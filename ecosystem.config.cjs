@@ -10,7 +10,8 @@ module.exports = {
       // shortcut: one instance only, the order rate limit is in memory per process.
       instances: 1,
       exec_mode: "fork",
-      max_memory_restart: "500M",
+      // Normal use (receipt reading, image resizing) goes past 500M and caused a restart loop (502s).
+      max_memory_restart: "1G",
       env: { NODE_ENV: "production" },
     },
   ],
