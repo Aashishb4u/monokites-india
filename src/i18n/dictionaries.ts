@@ -13,7 +13,7 @@ export type Dict = {
   hero: { title: string; sub: string; primary: string; secondary: string; chips: string[] };
   products: {
     title: string; sub: string; price: string; advance: string; remaining: string;
-    delivery: string; details: string; purchase: string; addToCart: string; added: string; book: string; bookTelegram: string; back: string; notFoundImage: string;
+    delivery: string; details: string; purchase: string; addToCart: string; added: string; outOfStock: string; book: string; bookTelegram: string; back: string; notFoundImage: string;
     bookingTitle: string; bookingText: string;
   };
   about: { title: string; p1: string; p2: string; supplier: string };
@@ -53,7 +53,7 @@ const hi: Dict = {
     remaining: "बाकी (डिलीवरी के बाद)",
     delivery: "डिलीवरी शामिल",
     details: "Product Details",
-    purchase: "Purchase", addToCart: "Add to cart", added: "Added ✓",
+    purchase: "Purchase", addToCart: "Add to cart", added: "Added ✓", outOfStock: "आउट ऑफ़ स्टॉक",
     book: "Message on Instagram",
     bookTelegram: "Message on Telegram",
     back: "सभी प्रोडक्ट्स",
@@ -174,7 +174,7 @@ const en: Dict = {
     remaining: "Remaining (after delivery)",
     delivery: "Delivery included",
     details: "Product Details",
-    purchase: "Purchase", addToCart: "Add to cart", added: "Added ✓",
+    purchase: "Purchase", addToCart: "Add to cart", added: "Added ✓", outOfStock: "Out of stock",
     book: "Message on Instagram",
     bookTelegram: "Message on Telegram",
     back: "All products",
@@ -295,7 +295,7 @@ const mr: Dict = {
     remaining: "उर्वरित (डिलिव्हरीनंतर)",
     delivery: "डिलिव्हरी समाविष्ट",
     details: "Product Details",
-    purchase: "Purchase", addToCart: "Add to cart", added: "Added ✓",
+    purchase: "Purchase", addToCart: "Add to cart", added: "Added ✓", outOfStock: "स्टॉक संपले",
     book: "Message on Instagram",
     bookTelegram: "Message on Telegram",
     back: "सर्व प्रॉडक्ट्स",

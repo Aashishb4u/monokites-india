@@ -32,7 +32,7 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY) ?? "[]") as Line[];
-      if (Array.isArray(saved)) setLines(saved.filter((l) => products.some((p) => p.slug === l.slug)).slice(0, MAX_LINES));
+      if (Array.isArray(saved)) setLines(saved.filter((l) => products.some((p) => p.slug === l.slug && p.inStock)).slice(0, MAX_LINES));
     } catch {}
   }, [products]);
 

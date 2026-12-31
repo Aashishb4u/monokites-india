@@ -18,6 +18,8 @@ export type Product = {
   colors: Color[];
   /** Hidden from the public site when false. */
   active: boolean;
+  /** Still shown when false, but cannot be added to the cart or ordered. */
+  inStock: boolean;
 };
 
 /** The 10 kite string colours. Seeded once onto every product, then edited from /admin like any other data. */
@@ -36,10 +38,10 @@ const photos = (slug: string) => [1, 2, 3, 4].map((n) => `/products/${slug}-${n}
 
 /** First-run data. Copied into the database once, then edited from /admin. */
 export const seedProducts: Omit<Product, "image">[] = [
-  { slug: "monokite", name: "Monokite", price: 750, advance: 100, category: "Monokite", description: "", images: photos("monokite"), colors: kiteStringColors, active: true },
-  { slug: "monokite-fighter", name: "Monokite Fighter", price: 750, advance: 100, category: "Monokite", description: "", images: photos("monokite-fighter"), colors: kiteStringColors, active: true },
-  { slug: "monofield-gold-ultra", name: "Monofield Gold Ultra", price: 1000, advance: 150, category: "Monofield", description: "", images: photos("monofill-gold"), colors: kiteStringColors, active: true },
-  { slug: "monofill-gold", name: "Monofill Gold", price: 750, advance: 100, category: "Monofill", description: "", images: photos("monofill-gold"), colors: kiteStringColors, active: true },
+  { slug: "monokite", name: "Monokite", price: 750, advance: 100, category: "Monokite", description: "", images: photos("monokite"), colors: kiteStringColors, active: true, inStock: true },
+  { slug: "monokite-fighter", name: "Monokite Fighter", price: 750, advance: 100, category: "Monokite", description: "", images: photos("monokite-fighter"), colors: kiteStringColors, active: true, inStock: true },
+  { slug: "monofield-gold-ultra", name: "Monofield Gold Ultra", price: 1000, advance: 150, category: "Monofield", description: "", images: photos("monofill-gold"), colors: kiteStringColors, active: true, inStock: true },
+  { slug: "monofill-gold", name: "Monofill Gold", price: 750, advance: 100, category: "Monofill", description: "", images: photos("monofill-gold"), colors: kiteStringColors, active: true, inStock: true },
 ];
 
 export const remaining = (p: Pick<Product, "price" | "advance">) => p.price - p.advance;

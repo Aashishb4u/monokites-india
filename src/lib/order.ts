@@ -30,7 +30,7 @@ export function parseOrder(body: unknown): (NewOrder & { idem: string }) | null 
     items.every((i) => {
       const p = products.find((x) => x.slug === i.slug);
       // A product with colours needs one of its own colours. Without colours, any colour sent is ignored.
-      return p && Number.isInteger(i.qty) && i.qty >= 1 && i.qty <= MAX_QTY && (!p.colors.length || findColor(p, i.color));
+      return p?.inStock && Number.isInteger(i.qty) && i.qty >= 1 && i.qty <= MAX_QTY && (!p.colors.length || findColor(p, i.color));
     });
   return ok ? { ...o, items, idem } : null;
 }

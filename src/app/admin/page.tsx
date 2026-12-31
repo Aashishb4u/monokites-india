@@ -49,7 +49,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       )}
       {tab === "deleted" && <OrdersPanel orders={orders} deleted />}
       {tab === "settings" && <div className="mt-6"><SettingsForm qr={getSetting("upi_qr") || site.upiQr} upiId={getSetting("upi_id")} upiName={getSetting("upi_name")} /></div>}
-      {tab === "link" && <div className="mt-6"><LinkMaker products={getAllProducts().filter((p) => p.active).map((p) => ({ slug: p.slug, name: p.name }))} base={site.url} /></div>}
+      {tab === "link" && <div className="mt-6"><LinkMaker products={getAllProducts().filter((p) => p.active && p.inStock).map((p) => ({ slug: p.slug, name: p.name }))} base={site.url} /></div>}
       {tab === "products" && <Products />}
     </div>
   );
@@ -64,7 +64,7 @@ function Products() {
         <details key={p.slug} className="rounded-2xl border border-neutral-200 bg-white p-5">
           <summary className="flex cursor-pointer items-center gap-3 font-bold text-ink">
             {p.image ? <Image src={p.image} alt="" width={56} height={56} className="size-14 shrink-0 rounded-lg bg-neutral-100 object-cover" /> : <span className="size-14 shrink-0 rounded-lg bg-neutral-100" />}
-            <span>{p.name} <span className="font-normal text-neutral-500">· ₹{p.price} · {p.category || "no category"}{p.active ? "" : " · hidden"}</span></span>
+            <span>{p.name} <span className="font-normal text-neutral-500">· ₹{p.price} · {p.category || "no category"}{p.active ? "" : " · hidden"}{p.inStock ? "" : " · out of stock"}</span></span>
           </summary>
           <div className="mt-4"><ProductForm product={p} categories={categories} /></div>
         </details>

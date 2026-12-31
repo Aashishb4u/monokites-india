@@ -80,7 +80,7 @@ export async function saveProductAction(_: FormState, fd: FormData): Promise<For
     images.push(`/uploads/${file}`);
   }
 
-  saveProduct({ slug, name, price, advance, category: text(fd.get("category"), 40), description: text(fd.get("description"), 2000), images, colors, active: fd.get("active") === "on" }, isNew);
+  saveProduct({ slug, name, price, advance, category: text(fd.get("category"), 40), description: text(fd.get("description"), 2000), images, colors, active: fd.get("active") === "on", inStock: fd.get("outOfStock") !== "on" }, isNew);
   revalidatePath("/", "layout");
   return { ok: isNew ? "Product added." : "Saved." };
 }

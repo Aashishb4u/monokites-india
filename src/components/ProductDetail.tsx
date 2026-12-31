@@ -74,6 +74,7 @@ export function ProductDetail({ product }: { product: Product }) {
           {product.category && <p className="mt-3 text-sm font-semibold uppercase tracking-wide text-neutral-500">{product.category}</p>}
           <h1 className="mt-1 text-3xl font-extrabold text-ink sm:text-4xl">{product.name}</h1>
           <p className="mt-2 text-4xl font-extrabold text-brand">{inr(product.price)}</p>
+          {!product.inStock && <p className="mt-2 inline-block rounded-full bg-red-50 px-3 py-1 text-sm font-bold text-brand-dark">{t.products.outOfStock}</p>}
           <dl className="mt-6 divide-y divide-neutral-200 rounded-2xl border border-neutral-200">
             {rows.map(([k, v]) => (
               <div key={k} className="flex justify-between gap-4 px-5 py-3.5">
@@ -97,11 +98,11 @@ export function ProductDetail({ product }: { product: Product }) {
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <AddToCartButton slug={product.slug} qty={qty} color={color} disabled={needColor} className="rounded-full border-2 border-brand px-6 py-3.5 font-bold text-brand transition-colors hover:bg-brand hover:text-white disabled:cursor-not-allowed disabled:opacity-50" />
-            <button type="button" onClick={() => { add(product.slug, qty, color); open(); }} disabled={needColor} className="rounded-full bg-brand px-6 py-3.5 font-bold text-white transition-colors hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="button" onClick={() => { add(product.slug, qty, color); open(); }} disabled={needColor || !product.inStock} className="rounded-full bg-brand px-6 py-3.5 font-bold text-white transition-colors hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50">
               {t.products.purchase}
             </button>
           </div>
-          {needColor && <p className="mt-2 text-center text-sm font-semibold text-brand">{t.form.pickColor}</p>}
+          {needColor && product.inStock && <p className="mt-2 text-center text-sm font-semibold text-brand">{t.form.pickColor}</p>}
           {product.description && <p className="mt-6 whitespace-pre-line text-neutral-700">{product.description}</p>}
           <div className="mt-8 rounded-2xl bg-neutral-50 p-5">
             <h2 className="font-bold text-ink">{t.products.bookingTitle}</h2>

@@ -30,6 +30,7 @@ export function ProductCard({ product }: { product: Product }) {
           <Truck className="size-3.5" aria-hidden="true" />
           {t.products.delivery}
         </span>
+        {!product.inStock && <span className="absolute bottom-3 left-3 rounded-full bg-brand px-3 py-1 text-xs font-bold text-white">{t.products.outOfStock}</span>}
       </Link>
       <div className="flex flex-1 flex-col p-5">
         {product.category && <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">{product.category}</p>}

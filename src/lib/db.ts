@@ -12,7 +12,7 @@ export const UPLOAD_DIR = path.join(DATA_DIR, "uploads");
 export const RECEIPT_DIR = path.join(DATA_DIR, "receipts");
 
 // Bump when the schema below changes: dev hot reload keeps the old connection alive and would skip the new tables.
-const SCHEMA_VERSION = 8;
+const SCHEMA_VERSION = 9;
 const g = globalThis as unknown as { __monokiteDb?: { v: number; db: DatabaseSync } };
 
 function open() {
@@ -40,6 +40,9 @@ function open() {
   if (!(db.prepare("PRAGMA table_info(products)").all() as { name: string }[]).some((c) => c.name === "colors")) {
     db.exec("ALTER TABLE products ADD COLUMN colors TEXT NOT NULL DEFAULT '[]'");
   }
+  if (!(db.prepare("PRAGMA table_info(products)").all() as { name: string }[]).some((c) => c.name === "in_stock")) {
+    db.exec("ALTER TABLE products ADD COLUMN in_stock INTEGER NOT NULL DEFAULT 1");
+  }
   const cols = (db.prepare("PRAGMA table_info(orders)").all() as { name: string }[]).map((c) => c.name);
   for (const [name, def] of [["ocr_state", "TEXT NOT NULL DEFAULT ''"], ["receipt_amount", "INTEGER"], ["receipt_ref", "TEXT NOT NULL DEFAULT ''"], ["receipt_paid_at", "TEXT NOT NULL DEFAULT ''"], ["receipt_status", "TEXT NOT NULL DEFAULT ''"], ["deleted_at", "TEXT NOT NULL DEFAULT ''"]]) {
     if (!cols.includes(name)) db.exec(`ALTER TABLE orders ADD COLUMN ${name} ${def}`);
@@ -63,10 +66,10 @@ function open() {
   return db;
 }
 
-type Row = { slug: string; name: string; price: number; advance: number; category: string; description: string; images: string; colors: string; active: number };
+type Row = { slug: string; name: string; price: number; advance: number; category: string; description: string; images: string; colors: string; active: number; in_stock: number };
 const toProduct = (r: Row): Product => {
   const images = JSON.parse(r.images) as string[];
-  return { slug: r.slug, name: r.name, price: r.price, advance: r.advance, category: r.category, description: r.description, images, image: images[0], colors: JSON.parse(r.colors) as Product["colors"], active: !!r.active };
+  return { slug: r.slug, name: r.name, price: r.price, advance: r.advance, category: r.category, description: r.description, images, image: images[0], colors: JSON.parse(r.colors) as Product["colors"], active: !!r.active, inStock: !!r.in_stock };
 };
 
 /** Public catalogue: active products only. */
@@ -90,11 +93,11 @@ export function saveProduct(p: Omit<Product, "image">, isNew: boolean) {
   const colors = JSON.stringify(p.colors);
   if (isNew) {
     const next = (db.prepare("SELECT COALESCE(MAX(sort), -1) + 1 AS n FROM products").get() as { n: number }).n;
-    db.prepare("INSERT INTO products (slug,name,price,advance,category,description,images,colors,sort,active) VALUES (?,?,?,?,?,?,?,?,?,?)")
-      .run(p.slug, p.name, p.price, p.advance, p.category, p.description, imgs, colors, next, p.active ? 1 : 0);
+    db.prepare("INSERT INTO products (slug,name,price,advance,category,description,images,colors,sort,active,in_stock) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
+      .run(p.slug, p.name, p.price, p.advance, p.category, p.description, imgs, colors, next, p.active ? 1 : 0, p.inStock ? 1 : 0);
   } else {
-    db.prepare("UPDATE products SET name=?, price=?, advance=?, category=?, description=?, images=?, colors=?, active=? WHERE slug=?")
-      .run(p.name, p.price, p.advance, p.category, p.description, imgs, colors, p.active ? 1 : 0, p.slug);
+    db.prepare("UPDATE products SET name=?, price=?, advance=?, category=?, description=?, images=?, colors=?, active=?, in_stock=? WHERE slug=?")
+      .run(p.name, p.price, p.advance, p.category, p.description, imgs, colors, p.active ? 1 : 0, p.inStock ? 1 : 0, p.slug);
   }
 }
 

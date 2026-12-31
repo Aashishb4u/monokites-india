@@ -34,7 +34,7 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
     ...(p.description && { description: p.description }),
     image: p.images.length ? p.images.map((i) => `${site.url}${i}`) : `${site.url}/opengraph-image`,
     url: `${site.url}/products/${p.slug}`,
-    offers: { "@type": "Offer", priceCurrency: "INR", price: p.price, availability: "https://schema.org/InStock", url: `${site.url}/products/${p.slug}` },
+    offers: { "@type": "Offer", priceCurrency: "INR", price: p.price, availability: `https://schema.org/${p.inStock ? "InStock" : "OutOfStock"}`, url: `${site.url}/products/${p.slug}` },
   };
   const breadcrumb = {
     "@context": "https://schema.org",

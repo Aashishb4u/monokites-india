@@ -27,7 +27,8 @@ export function OrderForm({ initialLines, onDone, onLinesChange }: { initialLine
   const router = useRouter();
   // One key per form: a double click or retry returns the same order instead of a duplicate.
   const [idem] = useState(newKey);
-  const [lines, setLines] = useState<Line[]>(initialLines.length || onLinesChange ? initialLines : [{ slug: products[0]?.slug ?? "", qty: 1, color: "" }]);
+  const firstInStock = products.find((p) => p.inStock)?.slug;
+  const [lines, setLines] = useState<Line[]>(initialLines.length || onLinesChange ? initialLines : firstInStock ? [{ slug: firstInStock, qty: 1, color: "" }] : []);
   const [status, setStatus] = useState<Status>("idle");
   const [loc, setLoc] = useState({ pin: "", state: "", city: "" });
 
@@ -100,7 +101,7 @@ export function OrderForm({ initialLines, onDone, onLinesChange }: { initialLine
                 {f.product}<Req />
                 <select value={l.slug} onChange={(e) => update(i, { slug: e.target.value, color: "" })} className={`${field} mt-1 font-normal`}>
                   {products.map((x) => (
-                    <option key={x.slug} value={x.slug}>{x.name} — {inr(x.price)}</option>
+                    <option key={x.slug} value={x.slug} disabled={!x.inStock}>{x.name} — {x.inStock ? inr(x.price) : t.products.outOfStock}</option>
                   ))}
                 </select>
               </label>
@@ -130,8 +131,8 @@ export function OrderForm({ initialLines, onDone, onLinesChange }: { initialLine
           </div>
         );
       })}
-      {lines.length < 10 && (
-            <button type="button" onClick={() => change((ls) => [...ls, { slug: products[0]?.slug ?? "", qty: 1, color: "" }])} className="w-full rounded-full border-2 border-dashed border-brand px-4 py-2.5 text-sm font-bold text-brand transition-colors hover:bg-brand hover:text-white">
+      {lines.length < 10 && firstInStock && (
+            <button type="button" onClick={() => change((ls) => [...ls, { slug: firstInStock, qty: 1, color: "" }])} className="w-full rounded-full border-2 border-dashed border-brand px-4 py-2.5 text-sm font-bold text-brand transition-colors hover:bg-brand hover:text-white">
               {f.add}
             </button>
           )}
